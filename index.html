@@ -1374,22 +1374,23 @@ VISTAS.partido = (m) => {
       <div class="botonera"><button class="btn am" data-g="L">+ Gol ${esc(st.local || "local")}</button><button class="btn am" data-g="V">+ Gol ${esc(st.visitante || "visitante")}</button><button class="btn ro" data-r="L">+ Roja ${esc(st.local || "local")}</button><button class="btn ro" data-r="V">+ Roja ${esc(st.visitante || "visitante")}</button></div>
       <div id="quien"></div>
 
-      <label>Incidencias<textarea rows="3">${esc(st.incidencias)}</textarea><span class="ayuda">Una por línea o separadas por «;». L = local, V = visitante. Ej.: L 21 Nombre Apellido · V 58 Otro Nombre roja</span></label></div>`);
+      <label>Incidencias<textarea rows="3">${esc(st.incidencias)}</textarea><span class="ayuda">Una por línea o separadas por «;». L = local, V = visitante. Ej.: L 21 #9 Nombre Apellido · V 58 Otro Nombre roja (con #número el gol queda asignado a ese jugador)</span></label></div>`);
     const ins = G2.querySelectorAll("input"), ta = G2.querySelector("textarea");
     const mapa = ["local", "visitante", "estadio", "fase", "goles_local", "goles_visitante"];
     ins.forEach((inp, i) => { inp.oninput = () => set(mapa[i], inp.value); if (i < 2) inp.onchange = () => limpiarViejas(st.local, st.visitante); });
     ta.oninput = () => set("incidencias", ta.value);
-    const ahora = () => new Date().toTimeString().slice(0, 5);
-    const minuto = () => { const mm = (st.inicio_tiempo || "").match(/(\d+):(\d+)/); if (!mm) return ""; const d = new Date(); d.setHours(+mm[1], +mm[2], 0, 0); let x = Math.max(1, Math.floor((Date.now() - d) / 60000) + 1); if (/2/.test(st.estado || "")) x += 45; const base = /2/.test(st.estado || "") ? 90 : 45; return x > base ? base + "+" + (x - base) : String(x); };   // descuento: 45+1, 90+2
+    const ahora = () => new Date().toTimeString().slice(0, 8);   // con segundos: el reloj del partido arranca exacto
+    const minuto = () => minReloj();   // 1.er tiempo desde 0, 2.º desde 45; descuento: 45+1, 90+2
     const vivo = (c) => aplicar(c);
     // adelantar / atrasar el reloj: corre la hora en que arrancó el tiempo (adelantar 1' = arrancó 1 minuto antes)
-    const pintarReloj = () => { const el = G2.querySelector("#reloj-min"); if (!el) return; const x = minuto(); el.textContent = /ET|FIN/i.test(st.estado || "") || !x ? (st.estado === "ET" ? "Entretiempo" : "—") : x + "'"; };
+    const pintarReloj = () => { const el = G2.querySelector("#reloj-min"); if (!el) return; const x = relojTxt(); el.textContent = /ET|FIN/i.test(st.estado || "") || !x ? (st.estado === "ET" ? "Entretiempo" : "—") : x; };
     G2.querySelectorAll("[data-aj]").forEach((b) => (b.onclick = () => {
-      const mm = (st.inicio_tiempo || "").match(/(\d+):(\d+)/); if (!mm || !/T$/.test(st.estado || "")) { aviso("Primero marcá que arrancó el tiempo (1.º o 2.º)", true); return; }
-      let t = (+mm[1] * 60 + +mm[2] - +b.dataset.aj + 1440) % 1440; const hh = String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
-      vivo({ inicio_tiempo: hh }); aviso("Reloj: " + minuto() + "'");
+      const mm = (st.inicio_tiempo || "").match(/(\d+):(\d+)(?::(\d+))?/); if (!mm || !/T$/.test(st.estado || "")) { aviso("Primero marcá que arrancó el tiempo (1.º o 2.º)", true); return; }
+      const t = ((+mm[1] * 3600 + +mm[2] * 60 + +(mm[3] || 0) - +b.dataset.aj * 60) % 86400 + 86400) % 86400, d2 = (n) => String(n).padStart(2, "0");
+      const hh = d2(Math.floor(t / 3600)) + ":" + d2(Math.floor(t / 60) % 60) + ":" + d2(t % 60);
+      vivo({ inicio_tiempo: hh }); aviso("Reloj: " + relojTxt());
     }));
-    clearInterval(window.__relojAj); window.__relojAj = setInterval(pintarReloj, 15000); setTimeout(pintarReloj, 0);
+    clearInterval(window.__relojAj); window.__relojAj = setInterval(pintarReloj, 1000); setTimeout(pintarReloj, 0);
     G2.querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => vivo(Object.assign({ estado: b.dataset.e }, /T$/.test(b.dataset.e) ? { inicio_tiempo: ahora() } : {}, b.dataset.e === "1T" && st.goles_local === "" ? { goles_local: "0", goles_visitante: "0" } : {}, b.dataset.e === "PREVIA" ? { inicio_tiempo: "", minuto: "", goles_local: "", goles_visitante: "" } : {}))));
     const agregar = (lado, roja) => {
       // se pregunta en pantalla quién fue (se puede dejar vacío)
@@ -1511,7 +1512,11 @@ VISTAS.partido = (m) => {
     const eqN = sinT(lado === "V" ? nomV : nomL), l = (st.alineacion || "").split("\n").find((x) => { const q = sinT(x.split(/[:(]/)[0].trim()); return q && (q === eqN || q.includes(eqN) || eqN.includes(q)); }) || "";
     const j = l.replace(/^[^:]*:/, "").replace(/\|\s*(?!suplentes)[^|]*/gi, "").replace(/suplentes\s*:/i, ",").split(",").map((x) => x.trim().match(/^(\d{1,2})\.?\s+(.+)$/)).find((q) => q && q[1] === String(n));
     return j ? j[2].trim() : ""; };
-  const minReloj = () => { const mm = (st.inicio_tiempo || "").match(/(\d+):(\d+)/); if (!mm) return ""; const d = new Date(); d.setHours(+mm[1], +mm[2], 0, 0); let x = Math.max(1, Math.floor((Date.now() - d) / 60000) + 1); const seg = /2/.test(st.estado || ""); if (seg) x += 45; const base = seg ? 90 : 45; return x > base ? base + "+" + (x - base) : String(x); };
+  // reloj del partido: segundos desde que arrancó el tiempo (inicio_tiempo "HH:MM:SS"; los viejos "HH:MM" también sirven)
+  const segReloj = () => { const mm = (st.inicio_tiempo || "").match(/(\d+):(\d+)(?::(\d+))?/); if (!mm) return null; const d = new Date(); d.setHours(+mm[1], +mm[2], +(mm[3] || 0), 0); let t = (Date.now() - d) / 1000; if (t < -43200) t += 86400; return Math.max(0, Math.floor(t)) + (/2/.test(st.estado || "") ? 2700 : 0); };
+  // minuto de un suceso: el 1.er tiempo arranca en 0 y el 2.º en 45 (como el reloj); pasado el 45 / 90, descuento: 45+1, 90+2
+  const minReloj = () => { const t = segReloj(); if (t == null) return ""; const x = Math.floor(t / 60), base = /2/.test(st.estado || "") ? 90 : 45; return x > base ? base + "+" + (x - base) : String(x); };
+  const relojTxt = () => { const t = segReloj(); return t == null ? "" : String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
   const verS = () => { const [en, sa] = parS(), v = GS.querySelector("#s-ver");
     v.innerHTML = en ? `<b style="color:#1a9a4a">▲ Entra ${esc(en)} ${esc(nomNum(ladoS, en) || "(no está en la alineación)")}</b> · <b style="color:var(--rojo)">▼ Sale ${esc(sa)} ${esc(nomNum(ladoS, sa) || "(no está en la alineación)")}</b>` : ""; };
   GS.querySelectorAll("#s-lado .chip").forEach((b) => (b.onclick = () => { ladoS = b.dataset.l; GS.querySelectorAll("#s-lado .chip").forEach((x) => x.classList.toggle("on", x === b)); verS(); }));
@@ -1854,6 +1859,7 @@ VISTAS.partido = (m) => {
     listaT().forEach((t) => { const q = t.match(/^([LV])\s+(\d+)\s+\S+\s+cambio\s+(\d+)/i); if (!q || q[1].toUpperCase() !== lado) return; const i = tit.findIndex((j) => j.num === q[2]); if (i < 0) return; tit[i] = sup.find((j) => j.num === q[3]) || { num: q[3], nombre: "" }; sup = sup.filter((j) => j.num !== q[3]); });
     return { nom, tit, sup };
   };
+  clearInterval(window.__relojVV); window.__relojVV = setInterval(() => { const el = document.getElementById("vv-rel"); if (el && /T$/.test(st.estado || "")) el.textContent = relojTxt() || "—"; }, 1000);
   const pintarVivo = () => {
     const V2 = GV.querySelector("#vv"), a = accVivo, eq = { L: jugDe("L"), V: jugDe("V") }, min = minReloj();
     const ACC = [["gol", "⚽ Gol"], ["amarilla", "🟨 Amarilla"], ["roja", "🟥 Roja"], ["cambio", "⇄ Cambio"]].filter(([k]) => manual || k !== "gol");
@@ -1861,7 +1867,7 @@ VISTAS.partido = (m) => {
     const col = (lado) => { const e = eq[lado], entra = a.tipo === "cambio" && a.sale && a.lado === lado, L = entra ? e.sup : e.tit;
       return `<div class="vv-eq${a.tipo === "cambio" && a.sale && a.lado !== lado ? " apagado" : ""}"><h5>${esc(e.nom || (lado === "L" ? "Local" : "Visitante"))}${entra ? ` · ¿quién entra por el ${esc(a.sale)}?` : ""}</h5><div class="vv-js">${L.map((j) => `<button class="vv-j" data-l="${lado}" data-n="${esc(j.num || "")}" data-nom="${esc(j.nombre || "")}"><b>${esc(j.num || "–")}</b>${esc(apeDe(j.nombre))}</button>`).join("")}</div>
         <div class="vv-man"><input type="number" min="1" max="99" placeholder="N.º" data-l="${lado}"><button class="btn sec chico vv-ok" data-l="${lado}">${L.length ? "Otro número" : "Con el número"}</button>${a.tipo === "gol" ? `<button class="btn sec chico vv-sn" data-l="${lado}">Gol sin nombre</button>` : ""}</div>${L.length ? "" : `<small>${entra ? "No hay suplentes cargados" : "Sin alineación cargada"}: usá el número.</small>`}</div>`; };
-    V2.innerHTML = (manual ? `<div class="vv-top"><div class="vv-reloj"><small>${esc(EST[st.estado] || st.estado || "Previa")}</small><b>${/T$/.test(st.estado || "") && min ? esc(min) + "'" : "—"}</b><span><button data-r="-1">−1'</button><button data-r="1">+1'</button></span></div>
+    V2.innerHTML = (manual ? `<div class="vv-top"><div class="vv-reloj"><small>${esc(EST[st.estado] || st.estado || "Previa")}</small><b id="vv-rel">${/T$/.test(st.estado || "") && min ? esc(relojTxt()) : "—"}</b><span><button data-r="-1">−1'</button><button data-r="1">+1'</button></span></div>
         <div class="vv-marc"><span>${esc(eq.L.nom || "Local")}</span><b>${esc(st.goles_local || "0")} – ${esc(st.goles_visitante || "0")}</b><span>${esc(eq.V.nom || "Visitante")}</span></div></div>
       <div class="vv-est">${[["1T", "▶ Arrancó el 1.er tiempo"], ["ET", "⏸ Entretiempo"], ["2T", "▶ Arrancó el 2.º tiempo"], ["FIN", "■ Final"]].map(([k, t]) => `<button class="btn ${st.estado === k ? "am" : "sec"}" data-est="${k}">${t}</button>`).join("")}</div>` : "") +
       `<div class="vv-acc">${ACC.map(([k, t]) => `<button class="btn ${a.tipo === k ? "am" : "ce"}" data-acc="${k}"${k !== "gol" && bloqueoT() ? ` disabled title="${esc(bloqueoT())}"` : ""}>${t}</button>`).join("")}<label class="vv-min">Minuto<input type="text" id="vv-min" placeholder="${minutoAhora() ? "partido: " + minutoAhora() : "Ej.: 34"}"></label></div>
@@ -1874,7 +1880,7 @@ VISTAS.partido = (m) => {
       if (a.tipo !== "gol") { const bq = bloqueoT(); if (bq) { accVivo = {}; aviso(bq, true); pintarVivo(); return; } }
       if (a.tipo === "cambio" && !a.sale) { if (!num) { aviso("Ese jugador no tiene número: usá el número", true); return; } accVivo = { tipo: "cambio", lado, sale: num, saleNom: nombre }; pintarVivo(); return; }
       const mi = minuto(); if (!mi) return;
-      if (a.tipo === "gol") { const c = { incidencias: ((st.incidencias || "").trim() ? st.incidencias.trim() + "; " : "") + `${lado} ${mi} ${nombre || ""}`.trim() }; const k = lado === "L" ? "goles_local" : "goles_visitante"; c[k] = String((+st[k] || 0) + 1);
+      if (a.tipo === "gol") { const c = { incidencias: ((st.incidencias || "").trim() ? st.incidencias.trim() + "; " : "") + `${lado} ${mi} ${num ? "#" + num + " " : ""}${nombre || ""}`.trim() }; const k = lado === "L" ? "goles_local" : "goles_visitante"; c[k] = String((+st[k] || 0) + 1);   // con el número: la pantalla le asigna el gol a ese jugador (no por apellido)
         accVivo = {}; aplicar(c); aviso(`⚽ ${mi}' Gol de ${eqN}${nombre ? ": " + apeDe(nombre) : ""}`); return; }
       if (a.tipo === "cambio") { if (lado !== a.lado) { aviso("El que entra tiene que ser del mismo equipo", true); return; } if (!num) { aviso("Falta el número del que entra", true); return; } if (num === a.sale) { aviso("Es el mismo jugador", true); return; } if (eq[lado].tit.some((j) => j.num === num)) { aviso("El " + num + " ya está en cancha", true); return; }
         const t = listaT().concat(`${lado} ${a.sale} ${mi} cambio ${num}`).join("; "), sale = a.sale; accVivo = {}; aplicar({ tarjetas: t }); aviso(`⇄ ${mi}' ${eqN}: entra ${quien}, sale ${sale}`); return; }
