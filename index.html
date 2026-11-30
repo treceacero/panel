@@ -390,6 +390,26 @@
     table.ed { font-size:13px; } .cuerpo[style] { grid-template-columns:1fr !important; }
     #toast { left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom, 0px)); }
   }
+  /* Planteles */
+  .pla-top { display:grid; grid-template-columns:minmax(200px,320px) 1fr; gap:12px; } .pla-acc { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .pla-est { margin-left:auto; font:700 13px var(--f); color:var(--gris); } .pla-ay { margin:0; font-size:13px; color:var(--gris); }
+  .pla-g { display:flex; flex-direction:column; gap:8px; } .pla-g > b { font:800 12px/1 var(--f); letter-spacing:.12em; text-transform:uppercase; color:var(--gris); padding-top:8px; }
+  .pla-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:8px; }
+  .pla-f { display:flex; align-items:center; gap:10px; text-align:left; background:var(--fondo); border:0; outline:1px solid var(--linea); padding:8px; color:var(--azul); font:inherit; cursor:pointer; min-width:0; }
+  .pla-f:hover { outline:2px solid var(--celeste); } .pla-f.baja { opacity:.7; }
+  .pla-f img, .pla-ini { width:42px; height:56px; object-fit:cover; flex:none; background:#fff; display:flex; align-items:center; justify-content:center; font:800 15px var(--f); color:var(--gris); }
+  .pla-n { flex:none; width:34px; font:800 22px/1 var(--slab); text-align:center; } .pla-t { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .pla-t b { font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .pla-t i { font-size:13px; color:#b35a00; font-style:normal; font-weight:700; } .pla-t small { font-size:12px; color:var(--gris); font-weight:600; }
+  .pla-ch { display:flex; gap:4px; flex-wrap:wrap; } .pla-ch em { font:800 11px var(--f); font-style:normal; padding:2px 6px; background:#fff; outline:1px solid var(--linea); }
+  .pla-ch em.r { background:var(--rojo); color:#fff; outline:0; } .pla-ch em.a { background:var(--amarillo); outline:0; } .pla-ch em.f { color:var(--celeste); }
+  .pla-edit { padding:16px; display:flex; flex-direction:column; gap:12px; outline:2px solid var(--celeste); } .pla-eh { display:flex; gap:14px; align-items:flex-start; } .pla-eh h3 { font:800 20px/1.1 var(--slab); }
+  .pla-eh > div:last-child { display:flex; flex-direction:column; gap:6px; flex:1; min-width:0; } .pla-eh small { color:var(--gris); font-weight:600; }
+  .pla-foto { width:96px; height:128px; flex:none; background:var(--fondo); display:flex; align-items:center; justify-content:center; font:700 12px var(--f); color:var(--gris); outline:1px solid var(--linea); }
+  .pla-foto img { width:100%; height:100%; object-fit:cover; } .pla-fb { display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .pla-fb input { flex:1; min-width:180px; }
+  .pla-campos { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; } .pla-campos .largo { grid-column:1/-1; }
+  .pla-campos .fijo { color:var(--celeste); font-size:11px; } .pla-pie { display:flex; gap:8px; flex-wrap:wrap; } .pla-pie .btn.ro { margin-left:auto; }
+  .pla-nuevo { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; }
+  @media (max-width:760px) { .pla-top { grid-template-columns:1fr; } .pla-est { margin-left:0; } }
 </style></head>
 <body>
 <div id="cargando">Cargando el panel…</div>
@@ -494,7 +514,7 @@ async function cargar() {
     const ID = new URLSearchParams(location.search).get("planilla") || "1RWYJrnosHmqeEXJoR9lqTS8V6bsuwzusLhwZLm2D1Hc";
     const hoja = async (n) => { try { const r = await fetch("https://docs.google.com/spreadsheets/d/" + ID + "/gviz/tq?tqx=out:csv&headers=1&sheet=" + n); return csv(await r.text()); } catch (e) { return null; } };
     const qp = new URLSearchParams(location.search).get("permisos");
-    const per = qp ? Object.fromEntries(qp.split(",").map((x) => x.split(":"))) : { noticias: "editar", camaras: "editar", partido: "editar", ticker: "editar", correcciones: "editar", escudos: "editar", producciones: "editar" };
+    const per = qp ? Object.fromEntries(qp.split(",").map((x) => x.split(":"))) : { noticias: "editar", camaras: "editar", partido: "editar", ticker: "editar", correcciones: "editar", escudos: "editar", producciones: "editar", planteles: "editar" };
     D = { yo: "modo prueba (solo lectura)", nombre: "Prueba", madre: !qp, permisos: per, accesos: {}, historial: [], url: "https://docs.google.com/spreadsheets/d/" + ID };
     for (const [k, n] of [["noticias", "noticias"], ["camaras", "camaras"], ["partido", "partido_vivo"], ["ajustes", "ajustes"], ["programa", "programa"], ["correcciones", "correcciones"], ["escudos", "escudos"]]) D[k] = await hoja(n);
   }
@@ -587,7 +607,7 @@ function vistaPrevia(src, cls = "") {
 
 /* ---------- Navegación ---------- */
 const SECC = [["inicio", "Inicio", "var(--celeste)"], ["noticias", "Noticias", "var(--amarillo)"], ["relevamiento", "Noticias del día", "var(--amarillo)"], ["camaras", "Cámaras y zócalos", "var(--rojo)"],
-  ["partido", "Partido en vivo", "var(--celeste)"], ["ticker", "Ticker", "var(--amarillo)"], ["correcciones", "Correcciones", "var(--rojo)"], ["escudos", "Escudos", "#fff"],
+  ["partido", "Partido en vivo", "var(--celeste)"], ["ticker", "Ticker", "var(--amarillo)"], ["correcciones", "Correcciones", "var(--rojo)"], ["escudos", "Escudos", "#fff"], ["planteles", "Planteles", "var(--verde)"],
   ["convocatorias", "Convocatorias", "var(--amarillo)"], ["producciones", "Producciones", "var(--rojo)"], ["perfil", "Mi perfil", "var(--celeste)"],
   ["historial", "Historial", "var(--verde)"], ["equipo", "Equipo", "var(--verde)"], ["accesos", "Accesos", "var(--verde)"]];
 // qué puede cada cuenta: "ver", "cargar" (solo noticias: quedan pendientes) o "editar"
@@ -611,7 +631,7 @@ const TABS = [["inicio", "Inicio", "⌂"], ["noticias", "Noticias", "▤"], ["ca
 })();
 function tabbar() {
   const t = document.getElementById("tabbar");
-  const activa = ["relevamiento", "ticker", "correcciones", "escudos", "convocatorias", "producciones", "perfil", "historial", "equipo", "accesos", "mas"].includes(seccion) ? "mas" : seccion;
+  const activa = ["relevamiento", "ticker", "correcciones", "escudos", "planteles", "convocatorias", "producciones", "perfil", "historial", "equipo", "accesos", "mas"].includes(seccion) ? "mas" : seccion;
   t.innerHTML = TABS.filter(([k]) => visible(k)).map(([k, n, i]) => `<button data-s="${k}" class="${k === activa ? "on" : ""}"><i>${i}</i>${n}</button>`).join("");
   t.querySelectorAll("button").forEach((b) => (b.onclick = () => abrir(b.dataset.s)));
   document.getElementById("movtit").textContent = ((SECC.find((x) => x[0] === seccion) || [0, "Panel"])[1]).replace(" y zócalos", "").replace(" en vivo", "");
@@ -694,6 +714,7 @@ VISTAS.inicio = (m) => {
     ticker: "Qué bloques pasan cada día y los ajustes de la cinta (velocidad, alto, tiempos).",
     correcciones: "Corregir un resultado, un nombre o esconder un partido del ticker.",
     escudos: "Cambiar el escudo de un equipo o de una competencia.",
+    planteles: "Jugadores y cuerpo técnico de cada equipo: datos, apodos, fotos. Se llenan solos y se corrigen acá.",
     relevamiento: "La lista que arma la búsqueda de las 18:00: elegí qué va a radio y qué a OBS.",
     convocatorias: "Calendario de convocatorias: responder, ver quién va y armar nuevas.",
     producciones: "Las producciones de cada partido (audios, cápsulas, informes, Agentes…) y en qué estado están.",
@@ -2044,6 +2065,126 @@ async function nombresEspanol(m) {
   };
   C.querySelector("#nb-f").oninput = pintar; pintar();
 }
+/* ---------- Planteles: jugadores y cuerpo técnico de cada equipo ----------
+   Pestaña pública «planteles». Se llena sola (Transfermarkt los lunes, ESPN con un botón) y todo se puede editar:
+   lo que se cambia a mano queda fijo y las cargas automáticas no lo pisan. Partido en vivo toma de acá números, nombres y posiciones. */
+let PLA = null, plaEq = "", plaBus = "", plaEdit = null;
+const PL_CAMPOS = [["numero", "Número"], ["nombre", "Nombre (como sale en pantalla)"], ["apodo", "Apodo"], ["posicion", "Posición"], ["rol", "Rol"], ["nombre_completo", "Nombre completo"],
+  ["nacimiento", "Nacimiento (dd/mm/aaaa)"], ["lugar", "Lugar de nacimiento"], ["nacionalidad", "Nacionalidad"], ["altura", "Altura"], ["peso", "Peso"], ["pie", "Pie"],
+  ["partidos", "Partidos (año)"], ["goles", "Goles (año)"], ["valor", "Valor de mercado"], ["contrato", "Contrato hasta"], ["situacion", "Situación (del club, cedido por…)"],
+  ["baja", "Baja (lesión, suspensión)"], ["carrera", "Carrera"], ["lesiones", "Lesiones"], ["nota", "Nota para el aire"], ["credito_foto", "Crédito de la foto"]];
+const PL_LARGOS = ["carrera", "lesiones", "nota"];
+const grupoPos = (j) => { if (/^(dt|entrenador|ayudante|preparador|cuerpo)/i.test(sinT(j.rol))) return 5; const t = sinT(j.posicion);
+  return /porter|arquer|goalkeeper/.test(t) ? 0 : /defens|lateral|zaguer|defender/.test(t) ? 1 : /medio|pivote|volante|interior|mediapunta|midfield/.test(t) ? 2 : /delanter|extremo|punta|forward|striker|wing/.test(t) ? 3 : 4; };
+const GRUPOS_PL = ["Arqueros", "Defensas", "Mediocampistas", "Delanteros", "Sin posición", "Cuerpo técnico"];
+const edadDe = (f) => { const m = String(f || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m) return ""; const n = new Date(+m[3], +m[2] - 1, +m[1]), h = new Date(); let e = h.getFullYear() - n.getFullYear(); if (h < new Date(h.getFullYear(), n.getMonth(), n.getDate())) e--; return e > 0 && e < 90 ? e : ""; };
+async function cargarPla(forzar) { if (!PLA || forzar) PLA = await srv("leerPlanteles"); return PLA; }
+VISTAS.planteles = (m) => {
+  m.innerHTML = titulo("Planteles") + `<div class="card form pla" id="pla"><div class="vacio">Cargando planteles…</div></div>`;
+  const F = m.querySelector("#pla"), ed = puede("planteles");
+  cargarPla().then(() => pintar()).catch((e) => (F.innerHTML = `<div class="vacio">No se pudieron leer los planteles: ${esc(e.message)}</div>`));
+  const equipos = () => { const L = PLA.equipos.map((e) => e.nombre); PLA.filas.forEach((f) => { if (f.equipo && !L.some((x) => nEq(x) === nEq(f.equipo))) L.push(f.equipo); }); return L.sort((a, b) => a.localeCompare(b, "es")); };
+  const delEq = () => PLA.filas.filter((f) => nEq(f.equipo) === nEq(plaEq));
+  const infoEq = () => PLA.equipos.find((e) => nEq(e.nombre) === nEq(plaEq)) || {};
+  function pintar() {
+    if (!plaEq) plaEq = equipos()[0] || "";
+    const L = delEq(), q = sinT(plaBus).trim();
+    const vis = L.filter((j) => !q || sinT([j.numero, j.nombre, j.apodo, j.nombre_completo, j.posicion].join(" ")).includes(q));
+    const ultima = L.map((j) => j.actualizado).sort().pop() || "";
+    F.innerHTML = `<div class="pla-top"><label>Equipo<select id="pla-eq">${equipos().map((e) => `<option${nEq(e) === nEq(plaEq) ? " selected" : ""}>${esc(e)}</option>`).join("")}<option value="__otro">+ Otro equipo (rival de copa…)</option></select></label>
+      <label>Buscar<input type="text" id="pla-bus" placeholder="Número, nombre o apodo" value="${esc(plaBus)}"></label></div>
+      <div class="pla-acc">${ed ? `<button class="btn am chico" data-a="nuevo">+ Jugador</button><button class="btn sec chico" data-a="dt">+ Cuerpo técnico</button>${infoEq().espn_id ? `<button class="btn ce chico" data-a="espn">Completar con ESPN</button>` : ""}` : ""}
+      <span class="pla-est">${L.length ? `${L.filter((j) => grupoPos(j) < 5).length} jugadores · ${L.filter((j) => grupoPos(j) === 5).length} cuerpo técnico${ultima ? " · actualizado " + esc(ultima) : ""}` : "Sin plantel cargado"}</span></div>
+      <p class="ayuda pla-ay">Se llena solo (Transfermarkt, ESPN) y todo se puede corregir: tocá una ficha. Lo que cambiás a mano queda <b>fijo</b> (✎) y las cargas automáticas no lo pisan. Partido en vivo toma de acá los números, nombres y posiciones.</p>
+      <div id="pla-ed"></div>
+      ${GRUPOS_PL.map((g, gi) => { const G = vis.filter((j) => grupoPos(j) === gi).sort((a, b) => (+a.numero || 999) - (+b.numero || 999)); return G.length ? `<div class="pla-g"><b>${g} (${G.length})</b><div class="pla-grid">${G.map(ficha).join("")}</div></div>` : ""; }).join("")}
+      ${!L.length ? `<div class="vacio">Todavía no hay plantel de ${esc(plaEq)}. ${ed ? "Agregá jugadores a mano" + (infoEq().espn_id ? " o tocá «Completar con ESPN»" : "") + ", o pedile a Claude que lo cargue de Transfermarkt." : ""}</div>` : ""}`;
+    F.querySelector("#pla-eq").onchange = (e) => { if (e.target.value === "__otro") { pedirEquipo(); return; } plaEq = e.target.value; plaEdit = null; pintar(); };
+    const bus = F.querySelector("#pla-bus"); bus.oninput = () => { plaBus = bus.value; const p = bus.selectionStart; pintar(); const b2 = F.querySelector("#pla-bus"); b2.focus(); b2.setSelectionRange(p, p); };
+    F.querySelectorAll("[data-a]").forEach((b) => (b.onclick = () => { const a = b.dataset.a; if (a === "espn") return traerESPN(b); plaEdit = { equipo: plaEq, espn_id: infoEq().espn_id || "", rol: a === "dt" ? "DT" : "Jugador", posicion: a === "dt" ? "Entrenador" : "" }; editor(); }));
+    F.querySelectorAll(".pla-f").forEach((c) => (c.onclick = () => { plaEdit = Object.assign({}, PLA.filas.find((x) => x._fila === +c.dataset.f)); editor(); }));
+    if (plaEdit) editor();
+  }
+  function ficha(j) {
+    const ed = edadDe(j.nacimiento), fijos = String(j.fijos || "").split(",").filter(Boolean), dt = grupoPos(j) === 5;
+    const vence = /31\/12\/(\d{4})/.exec(j.contrato || ""), venceYa = vence && +vence[1] === new Date().getFullYear();
+    const ini = String(j.nombre || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("");
+    return `<button class="pla-f${j.baja ? " baja" : ""}" data-f="${j._fila}">${j.foto ? `<img src="${esc(img(j.foto))}" alt="" loading="lazy">` : `<span class="pla-ini">${esc(ini)}</span>`}
+      <span class="pla-n">${esc(j.numero || (dt ? "DT" : "–"))}</span><span class="pla-t"><b>${esc(j.nombre)}</b>${j.apodo ? `<i>“${esc(j.apodo)}”</i>` : ""}
+      <small>${esc([dt ? j.rol : j.posicion, ed ? ed + " años" : "", j.nacionalidad].filter(Boolean).join(" · "))}</small>
+      <span class="pla-ch">${j.baja ? `<em class="r">Baja</em>` : ""}${/cedid|préstamo|prestamo/i.test(j.situacion) ? `<em>Cedido</em>` : ""}${venceYa ? `<em class="a">Vence ${vence[1]}</em>` : ""}${j.goles && +j.goles ? `<em>${esc(j.goles)} gol${+j.goles > 1 ? "es" : ""}</em>` : ""}${fijos.length ? `<em class="f" title="Editado a mano: ${esc(fijos.join(", "))}">✎</em>` : ""}</span></span></button>`;
+  }
+  function pedirEquipo() {
+    const E = F.querySelector("#pla-ed");
+    E.innerHTML = `<div class="pla-nuevo"><label>Nombre del equipo<input type="text" id="pla-ne" placeholder="Ej.: Flamengo"></label><button class="btn am chico" id="pla-ok">Usar</button><button class="btn sec chico" id="pla-no">Cancelar</button></div>`;
+    E.querySelector("#pla-ne").focus(); E.querySelector("#pla-no").onclick = () => pintar();
+    E.querySelector("#pla-ok").onclick = () => { const n = E.querySelector("#pla-ne").value.trim(); if (!n) return; plaEq = n; plaEdit = null; if (!PLA.equipos.some((e) => nEq(e.nombre) === nEq(n))) PLA.equipos.push({ nombre: n }); pintar(); };
+  }
+  function editor() {
+    const E = F.querySelector("#pla-ed"); if (!E) return; const j = plaEdit, fijos = String(j.fijos || "").split(","), nuevo = !j._fila;
+    let foto = j.foto || "";
+    E.innerHTML = `<div class="pla-edit card"><div class="pla-eh"><div class="pla-foto">${foto ? `<img src="${esc(img(foto))}" alt="">` : `<span>Sin foto</span>`}</div>
+      <div><h3>${nuevo ? (j.rol === "DT" ? "Nuevo integrante del cuerpo técnico" : "Nuevo jugador") : esc(j.nombre)}</h3><small>${esc(j.equipo)}${j.fuente ? " · cargado de " + esc(j.fuente) : ""}${j.actualizado ? " · " + esc(j.actualizado) : ""}</small>
+      ${ed ? `<div class="pla-fb"><label class="btn sec chico">Subir foto<input type="file" accept="image/*" hidden id="pla-ff"></label><input type="text" id="pla-fl" placeholder="…o pegá el link de una foto (Drive o web)" value="${esc(foto)}"></div><small class="ayuda">Foto vertical; se recorta sola a 3:4. Usá fotos propias o del club (no de agencias).</small>` : ""}</div></div>
+      <div class="pla-campos">${PL_CAMPOS.map(([k, t]) => `<label class="${PL_LARGOS.includes(k) ? "largo" : ""}">${esc(t)}${fijos.includes(k) ? ` <span class="fijo">✎ a mano</span>` : ""}${PL_LARGOS.includes(k) ? `<textarea rows="2" data-k="${k}">${esc(j[k] || "")}</textarea>` : `<input type="text" data-k="${k}" value="${esc(j[k] || "")}">`}</label>`).join("")}</div>
+      ${ed ? `<div class="pla-pie"><button class="btn am" id="pla-g">Guardar</button><button class="btn sec" id="pla-c">Cerrar</button>${nuevo ? "" : `<button class="btn ro chico" id="pla-b">Borrar</button>`}</div>` : `<div class="pla-pie"><button class="btn sec" id="pla-c">Cerrar</button></div>`}</div>`;
+    E.scrollIntoView({ behavior: "smooth", block: "start" });
+    E.querySelector("#pla-c").onclick = () => { plaEdit = null; E.innerHTML = ""; };
+    if (!ed) { E.querySelectorAll("input,textarea").forEach((x) => (x.disabled = true)); return; }
+    const verFoto = () => { E.querySelector(".pla-foto").innerHTML = foto ? `<img src="${esc(img(foto))}" alt="">` : `<span>Sin foto</span>`; };
+    E.querySelector("#pla-fl").onchange = (e) => { foto = e.target.value.trim(); verFoto(); };
+    E.querySelector("#pla-ff").onchange = async (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      try { aviso("Subiendo la foto…"); const b64 = await recorte34(f); foto = await srv("subirFotoPlantel", b64, j.nombre || "jugador"); E.querySelector("#pla-fl").value = foto; verFoto(); aviso("Foto subida: tocá Guardar"); }
+      catch (er) { aviso(er.message || String(er), true); }
+    };
+    E.querySelector("#pla-g").onclick = async (ev) => {
+      const o = { _fila: j._fila || 0, _nombreAntes: j.nombre || "", equipo: j.equipo, espn_id: j.espn_id || "", foto };
+      E.querySelectorAll("[data-k]").forEach((x) => (o[x.dataset.k] = x.value.trim()));
+      if (!o.nombre) { aviso("Falta el nombre", true); return; }
+      const b = ev.target; b.disabled = true; b.textContent = "Guardando…";
+      try { const filas = await srv("guardarJugador", o); PLA.filas = PLA.filas.filter((x) => nEq(x.equipo) !== nEq(o.equipo)).concat(filas); plaEdit = null; aviso("Guardado: " + o.nombre); pintar(); }
+      catch (er) { aviso(er.message || String(er), true); b.disabled = false; b.textContent = "Guardar"; }
+    };
+    const bb = E.querySelector("#pla-b");
+    if (bb) bb.onclick = async () => {
+      if (!bb.dataset.ok) { bb.dataset.ok = "1"; bb.textContent = "¿Seguro? Tocá de nuevo para borrar a " + j.nombre; setTimeout(() => { if (bb.isConnected) { delete bb.dataset.ok; bb.textContent = "Borrar"; } }, 5000); return; }
+      bb.disabled = true;
+      try { const filas = await srv("borrarJugador", j._fila, j.nombre); PLA.filas = PLA.filas.filter((x) => nEq(x.equipo) !== nEq(j.equipo)).concat(filas); plaEdit = null; await cargarPla(true); aviso("Borrado: " + j.nombre); pintar(); }
+      catch (er) { aviso(er.message || String(er), true); bb.disabled = false; }
+    };
+  }
+  // ESPN (CORS abierto): completa SOLO lo que está vacío (número, fecha, nacionalidad, altura, peso) y agrega a los que faltan
+  async function traerESPN(b) {
+    const id = infoEq().espn_id; b.disabled = true; b.textContent = "Buscando en ESPN…";
+    try {
+      const d = await (await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/uru.1/teams/" + id + "/roster")).json();
+      const POSE = { G: "Portero", D: "Defensa", M: "Mediocampista", F: "Delantero" }, L = delEq(), filas = [];
+      (d.athletes || []).forEach((a) => {
+        const nom = a.displayName || a.fullName || ""; if (!nom) return;
+        const x = L.find((y) => nEq(y.nombre) === nEq(nom) || (a.jersey && y.numero === String(a.jersey) && sinT(y.nombre).split(" ").pop() === sinT(nom).split(" ").pop()));
+        const nac = a.dateOfBirth ? new Date(a.dateOfBirth) : null;
+        const v = { numero: a.jersey || "", posicion: POSE[(a.position || {}).abbreviation] || "", nacimiento: nac ? [nac.getUTCDate(), nac.getUTCMonth() + 1].map((n) => String(n).padStart(2, "0")).join("/") + "/" + nac.getUTCFullYear() : "",
+          nacionalidad: a.citizenship || "", altura: a.height ? (a.height * 2.54 / 100).toFixed(2).replace(".", ",") + " m" : "", peso: a.weight ? Math.round(a.weight * 0.4536) + " kg" : "" };
+        const o = { nombre: x ? x.nombre : nom }; Object.keys(v).forEach((k) => { if (v[k] && !(x && x[k])) o[k] = v[k]; });
+        if (!x || Object.keys(o).length > 1) filas.push(o);
+      });
+      if (!filas.length) { aviso("ESPN no tiene nada nuevo para " + plaEq); return; }
+      const r = await srv("importarPlantel", plaEq, id, filas, "ESPN");
+      PLA.filas = PLA.filas.filter((x) => nEq(x.equipo) !== nEq(plaEq)).concat(r.filas); aviso(`ESPN: ${r.nuevos} nuevos, ${r.actualizados} completados`); pintar();
+    } catch (er) { aviso("ESPN: " + (er.message || er), true); }
+    finally { if (b.isConnected) { b.disabled = false; b.textContent = "Completar con ESPN"; } }
+  }
+};
+// foto vertical 3:4, 600×800, centrada (la cara suele estar arriba: se corta un poco más abajo que arriba)
+function recorte34(f) {
+  return new Promise((ok, mal) => { const r = new FileReader(); r.onerror = () => mal(new Error("No se pudo leer la foto")); r.onload = () => { const im = new Image(); im.onerror = () => mal(new Error("Ese archivo no es una imagen")); im.onload = () => {
+    const W = 600, H = 800, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+    const esc2 = Math.max(W / im.width, H / im.height), w = im.width * esc2, hh = im.height * esc2;
+    x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(im, (W - w) / 2, Math.min(0, (H - hh) * 0.25), w, hh);
+    ok(c.toDataURL("image/jpeg", 0.88).split(",")[1]); }; im.src = r.result; }; r.readAsDataURL(f); });
+}
+
 VISTAS.escudos = (m) => {
   m.innerHTML = titulo("Escudos") + `<div class="card form" id="fe"></div>`;
   const F = m.querySelector("#fe"); F.innerHTML = `<h2><i style="background:var(--azul)"></i>Escudos propios</h2>
@@ -2082,7 +2223,7 @@ VISTAS.historial = (m) => {
 };
 
 /* ---------- Accesos (solo la cuenta madre) ---------- */
-const SECS_ACC = [["noticias", "Noticias"], ["camaras", "Cámaras"], ["partido", "Partido"], ["ticker", "Ticker"], ["correcciones", "Correcciones"], ["escudos", "Escudos"], ["convocatorias", "Convocatorias"], ["producciones", "Producciones"]];
+const SECS_ACC = [["noticias", "Noticias"], ["camaras", "Cámaras"], ["partido", "Partido"], ["ticker", "Ticker"], ["correcciones", "Correcciones"], ["escudos", "Escudos"], ["planteles", "Planteles"], ["convocatorias", "Convocatorias"], ["producciones", "Producciones"]];
 const ROLES = {
   produccion: ["Producción", { noticias: "editar", producciones: "editar" }],
   conductor: ["Conductor de las previas (mira producciones)", { producciones: "ver" }],
