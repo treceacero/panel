@@ -414,6 +414,9 @@
   .jug-ver dl.jug-dl { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px 14px; margin:0; } .jug-dl dt { font:800 11px var(--f); letter-spacing:.08em; text-transform:uppercase; color:var(--gris); } .jug-dl dd { margin:0; font-weight:700; }
   .jug-largo b { font:800 11px var(--f); letter-spacing:.08em; text-transform:uppercase; color:var(--gris); } .jug-largo p { margin:4px 0 0; font-size:14px; line-height:1.45; }
   .jug-apodo { color:#b35a00; font-style:normal; font-size:16px; } .jug-baja { background:var(--rojo); color:#fff; font-weight:800; font-size:13px; padding:5px 8px; align-self:flex-start; } .jug-nota { margin:0; font-size:14px; background:#fff6cc; padding:6px 8px; }
+  .formas .f-bus { margin-bottom:4px; } .formas .f-g { display:flex; flex-wrap:wrap; gap:6px; align-items:center; } .formas .f-g small { flex-basis:100%; font:800 11px var(--f); letter-spacing:.1em; text-transform:uppercase; color:var(--gris); margin-top:4px; }
+  .formas { flex-direction:column; align-items:stretch; } .formas .chip[hidden], .formas .f-g[hidden] { display:none; }
+  .g-fz { font:800 13px var(--f); padding:6px 9px; background:var(--fondo); outline:1px solid var(--linea); } .g-dt { flex-direction:row; align-items:center; gap:8px; margin:6px 0; } .g-dt input { flex:1; padding:7px 9px; font-size:14px; }
 </style></head>
 <body>
 <div id="cargando">Cargando el panel…</div>
@@ -1567,12 +1570,22 @@ VISTAS.partido = (m) => {
   F.appendChild(GS);
   // alineaciones: por equipo se pega el texto (titulares y suplentes), las imágenes y se elige la formación;
   // «Armar equipos» lo cruza con Transfermarkt (jerarquía: placa del club > Flashscore > texto > plantel) y deja el resultado para revisar
-  const FORMAS = ["4-4-2", "4-3-3", "4-2-3-1", "4-1-4-1", "4-4-1-1", "4-3-1-2", "4-5-1", "3-5-2", "3-4-3", "3-4-2-1", "3-4-1-2", "5-3-2", "5-4-1"];
+  // formaciones: primero las más usadas, después el resto (se puede buscar o escribir cualquier otra)
+  const FORMAS_COMUNES = ["4-4-2", "4-3-3", "4-2-3-1", "3-5-2", "4-1-4-1", "4-4-1-1", "5-3-2", "3-4-3", "4-3-1-2", "4-5-1", "5-4-1", "3-4-2-1"];
+  const FORMAS_OTRAS = ["4-1-2-1-2", "4-2-2-2", "4-3-2-1", "4-1-3-2", "4-2-1-3", "4-1-2-3", "4-2-4", "4-1-3-1-1", "4-6-0",
+    "3-4-1-2", "3-1-4-2", "3-5-1-1", "3-4-2-1", "3-3-3-1", "3-2-4-1", "3-6-1", "3-3-1-3", "3-1-3-3", "3-2-3-2", "3-3-4", "3-2-5",
+    "5-2-3", "5-2-1-2", "5-2-2-1", "5-3-1-1", "5-4-1", "5-1-2-2", "5-1-3-1", "6-3-1", "2-3-5"].filter((f, i, a) => a.indexOf(f) === i && !FORMAS_COMUNES.includes(f));
+  const FORMAS = FORMAS_COMUNES.concat(FORMAS_OTRAS);
+  const formaValida = (f) => { const n = String(f || "").split("-").map(Number); return n.length >= 2 && n.every((x) => x > 0 && x < 8) && n.reduce((a, b) => a + b, 0) === 10; };
   const forma = { l: "", v: "" };
   const bloqueEq = (k) => `<div class="eqa" data-lado="${k}">
       <label>${k === "l" ? "Local" : "Visitante"}<input type="text" class="a-nom" value="${esc(manual ? (k === "l" ? st.local : st.visitante) || "" : "")}" placeholder="${k === "l" ? "Buscando el partido…" : ""}"></label>
       <div class="fila-f"><button class="btn sec chico a-fbtn">⚽ Formación: <b>automática</b> ▾</button></div>
-      <div class="formas" hidden>${["", ...FORMAS].map((f) => `<button class="chip" data-f="${f}">${f || "Automática"}</button>`).join("")}</div>
+      <div class="formas" hidden><input type="text" class="f-bus" placeholder="Buscá o escribí otra (ej.: 4-1-2-1-2)" inputmode="numeric">
+        <div class="f-g"><small>Automática</small><button class="chip" data-f="">Automática (la que traigan la placa o el texto)</button></div>
+        <div class="f-g"><small>Las más usadas</small>${FORMAS_COMUNES.map((f) => `<button class="chip" data-f="${f}">${f}</button>`).join("")}</div>
+        <div class="f-g"><small>Otras</small>${FORMAS_OTRAS.map((f) => `<button class="chip" data-f="${f}">${f}</button>`).join("")}</div>
+        <div class="f-g f-otra" hidden><button class="chip" data-f="" data-otra="1"></button></div></div>
       ${["", "s"].map((x) => `<div class="a-parte"><b class="a-titulo">${x ? "Suplentes" : "Titulares"}</b>
       <textarea class="${x ? "a-sup" : "a-tx"}" rows="${x ? 3 : 4}" placeholder="${x ? "Pegá acá los suplentes.&#10;Ej.: 12 Musso, 6 Koke, 9 Sørloth…" : "Pegá acá los 11 titulares.&#10;Ej.: Oblak; Llorente, Hancko, Pubill…"}"></textarea>
       <div class="pega" data-d="${k}${x}"><div class="pz" contenteditable="true" tabindex="0" data-ph="Imágenes de los ${x ? "suplentes" : "titulares"}: pegalas acá (⌘V / Ctrl+V) o arrastralas"></div><div class="mini-imgs"></div>
@@ -1594,9 +1607,13 @@ VISTAS.partido = (m) => {
     const m = l.match(/^([^:(]+?)\s*(?:\(([^)]*)\))?\s*:\s*([^|]*)(?:\|(.*))?$/); if (!m) return null;
     const partes = (m[4] || "").split("|").map((x) => x.trim()), sup = (partes.find((x) => /^suplentes\s*:/i.test(x)) || "").replace(/^suplentes\s*:\s*/i, "");
     const jug = (t) => t.split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const q = x.match(/^(\d{1,2})\.?\s+(.*)$/); return q ? { num: q[1], nombre: q[2] } : { num: "", nombre: x }; });
-    return { equipo: m[1].trim(), forma: (m[2] || "").trim(), tit: jug(m[3]), sup: jug(sup), fuente: partes.find((x) => x && !/^suplentes\s*:/i.test(x)) || "" }; };
+    const dt = (partes.find((x) => /^dt\s*:/i.test(x)) || "").replace(/^dt\s*:\s*/i, "");
+    return { equipo: m[1].trim(), forma: (m[2] || "").trim(), tit: jug(m[3]), sup: jug(sup), dt, fuente: partes.find((x) => x && !/^(suplentes|dt)\s*:/i.test(x)) || "" }; };
   const armarLinea = (e) => { const j = (L) => L.filter((x) => x.nombre.trim() || x.num.trim()).map((x) => (x.num.trim() ? x.num.trim() + " " : "") + x.nombre.trim()).join(", ");
-    return `${e.equipo}${e.forma ? ` (${e.forma})` : ""}: ${j(e.tit)}${e.fuente ? " | " + e.fuente : ""}${e.sup.some((x) => x.nombre.trim()) ? " | Suplentes: " + j(e.sup) : ""}`; };
+    return `${e.equipo}${e.forma ? ` (${e.forma})` : ""}: ${j(e.tit)}${e.fuente ? " | " + e.fuente : ""}${(e.dt || "").trim() ? " | DT: " + e.dt.trim() : ""}${e.sup.some((x) => x.nombre.trim()) ? " | Suplentes: " + j(e.sup) : ""}`; };
+  // el DT del equipo según Jugadores (cuerpo técnico, rol DT o Entrenador)
+  const dtDe = (nombre) => { const F = (tmFilas || []).filter((f) => /^(dt|entrenador)/.test(sinT(f.rol)) || /^entrenador/.test(sinT(f.posicion)));
+    const x = F.find((f) => nEq(f.equipo) === nEq(nombre)) || F.find((f) => { const a = nEq(f.equipo), b = nEq(nombre); return a && b && (a.includes(b) || b.includes(a)); }); return x ? x.nombre : ""; };
   const grilla = GA.querySelector("#a-grilla");
   // plantel de cada equipo para verificar número ↔ jugador: Transfermarkt (pestaña "planteles") y, si no está, ESPN
   const planGr = {};
@@ -1630,8 +1647,8 @@ VISTAS.partido = (m) => {
     if (sobran.length) { sobran.forEach((e) => { const t = e.tit.filter((x) => x.nombre.trim() || x.num.trim()); e.sup = t.slice(11).concat(e.sup); e.tit = t.slice(0, 11); }); volcar(); aviso("Los titulares son 11: pasé a suplentes los que sobraban en " + sobran.map((e) => e.equipo).join(" y "), true); }
     eqsL.forEach((e, ei) => {
       const lid = "pl" + ei + Date.now() % 100000; let plan = planGr[sinT(e.equipo)] || null;
-      const c = h(`<div class="g-eq"><datalist id="dl-${lid}"></datalist><div class="g-cab"><b>${esc(e.equipo)}</b><select class="g-f">${["", ...FORMAS].map((f) => `<option value="${f}"${f === e.forma ? " selected" : ""}>${f || "Sin formación"}</option>`).join("")}${e.forma && !FORMAS.includes(e.forma) ? `<option selected>${esc(e.forma)}</option>` : ""}</select>
-        <span class="g-cuenta"></span></div><div class="g-canchita"></div><div class="g-banco"></div><div class="g-ayc">Tocá un jugador y después otro para intercambiarlos (o arrastralo encima). Si el segundo es del banco, es un cambio.</div><div class="g-tit"></div><b class="g-sub">Suplentes</b><div class="g-sup"></div>
+      const c = h(`<div class="g-eq"><datalist id="dl-${lid}"></datalist><div class="g-cab"><b>${esc(e.equipo)}</b><span class="g-fz" title="Se cambia con «⚽ Formación», arriba">${esc(e.forma || "sin formación")}</span>
+        <span class="g-cuenta"></span></div><label class="g-dt">DT<input type="text" class="g-dtn" value="${esc(e.dt || "")}" placeholder="${esc(dtDe(e.equipo) || "Entrenador")}"></label><div class="g-canchita"></div><div class="g-banco"></div><div class="g-ayc">Tocá un jugador y después otro para intercambiarlos (o arrastralo encima). Si el segundo es del banco, es un cambio.</div><div class="g-tit"></div><b class="g-sub">Suplentes</b><div class="g-sup"></div>
         <div class="botonera"><button class="btn sec chico g-mas" data-l="tit">+ Titular</button><button class="btn sec chico g-mas" data-l="sup">+ Suplente</button></div></div>`);
       const cuenta = () => { const n = e.tit.filter((x) => x.nombre.trim()).length; const el = c.querySelector(".g-cuenta"); el.textContent = n + " titulares"; el.classList.toggle("mal", n !== 11); };
       const filas = (k) => { const box = c.querySelector(k === "tit" ? ".g-tit" : ".g-sup"); box.innerHTML = "";
@@ -1690,7 +1707,8 @@ VISTAS.partido = (m) => {
           cambiar(sel, a); };
         document.addEventListener("pointermove", mover); document.addEventListener("pointerup", soltar);
       }));
-      c.querySelector(".g-f").onchange = (ev) => { e.forma = ev.target.value; volcar(); };
+      const dtI = c.querySelector(".g-dtn"); dtI.onchange = () => { e.dt = dtI.value.trim(); volcar(); };
+      if (!e.dt) { const sug = dtDe(e.equipo); if (sug) { dtI.placeholder = "Tocá para poner a " + sug; dtI.onfocus = () => { if (!dtI.value) { dtI.value = sug; e.dt = sug; volcar(); } }; } }
       c.querySelectorAll(".g-mas").forEach((b) => (b.onclick = () => { if (b.dataset.l === "tit" && e.tit.length >= 11) { aviso("Ya hay 11 titulares. Sacá o pasá uno a suplentes primero.", true); return; } e[b.dataset.l].push({ num: "", nombre: "" }); filas(b.dataset.l); const ins = c.querySelectorAll(b.dataset.l === "tit" ? ".g-tit .g-nom" : ".g-sup .g-nom"); ins[ins.length - 1].focus(); cuenta(); }));
       filas("tit"); filas("sup"); cuenta(); dibC();
       const llenarDl = () => { c.querySelector("datalist").innerHTML = (plan || []).map((p) => `<option value="${esc(p.nombre)}">${esc(p.num)}</option>`).join(""); };
@@ -1728,8 +1746,20 @@ VISTAS.partido = (m) => {
   // formación: botón que despliega las más usadas
   Object.entries(eqs).forEach(([k, el]) => {
     const caja = el.querySelector(".formas"), btn = el.querySelector(".a-fbtn");
-    btn.onclick = () => (caja.hidden = !caja.hidden);
-    caja.querySelectorAll(".chip").forEach((c) => (c.onclick = () => { forma[k] = c.dataset.f; caja.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === c)); btn.querySelector("b").textContent = forma[k] || "automática"; caja.hidden = true; }));
+    const bus = caja.querySelector(".f-bus"), otra = caja.querySelector(".f-otra"), bOtra = otra.querySelector(".chip");
+    const elegir = (f) => {
+      forma[k] = f; caja.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", !x.dataset.otra && x.dataset.f === f)); btn.querySelector("b").textContent = f || "automática"; caja.hidden = true; bus.value = ""; filtrar();
+      // si el equipo ya tiene alineación, la formación nueva se le pone ya (automática = queda la que tenía)
+      const nom = (k === "l" ? nl : nv).value.trim(); if (!f || !nom) return;
+      const L = aTxt.value.split("\n"); let toco = false;
+      const N = L.map((l) => { const e = l.trim() && esLinea(l) ? leerLinea(l) : null; const x = nEq(e && e.equipo), y = nEq(nom); if (!e || !(x === y || x.includes(y) || y.includes(x))) return l; toco = true; e.forma = f; return armarLinea(e); });
+      if (toco) { aTxt.value = N.join("\n"); pintarGrilla(); guardarASolo(aTxt.value); aviso("Formación " + f + " para " + nom); }
+    };
+    const filtrar = () => { const q = bus.value.replace(/\s/g, "").replace(/[^\d-]/g, ""); caja.querySelectorAll(".f-g:not(.f-otra) .chip").forEach((x) => (x.hidden = !!q && !!x.dataset.f && !x.dataset.f.startsWith(q) && !x.dataset.f.replace(/-/g, "").startsWith(q.replace(/-/g, ""))));
+      const f = q.includes("-") ? q : q.split("").join("-"); otra.hidden = !(q && formaValida(f) && !FORMAS.includes(f)); bOtra.dataset.f = f; bOtra.textContent = "Usar " + f; };
+    bus.oninput = filtrar; bus.onkeydown = (ev) => { if (ev.key === "Enter") { const vis = [...caja.querySelectorAll(".chip")].find((x) => !x.hidden && x.offsetParent && x.dataset.f); if (vis) elegir(vis.dataset.f); } };
+    caja.querySelectorAll(".chip").forEach((c) => (c.onclick = () => elegir(c.dataset.f)));
+    btn.onclick = () => { caja.hidden = !caja.hidden; if (!caja.hidden) bus.focus(); };
     caja.querySelector('[data-f=""]').classList.add("on");
   });
   // imágenes de cada equipo: se pegan (⌘V / Ctrl+V), se arrastran o se eligen
@@ -1854,14 +1884,14 @@ VISTAS.partido = (m) => {
     b.disabled = true; const t0 = b.textContent; b.textContent = "Armando…";
     try {
       for (const lado of ["local", "visitante"]) { const d = datos[lado]; if (!d.nombre) continue;
-        if (d.useT) d.imgs = await Promise.all(imgs[d.k].map(achicar)); if (d.useS) d.imgsSup = await Promise.all(imgs[d.k + "s"].map(achicar)); d.plantel = await plantelDe(d.nombre, d.k); }
+        if (d.useT) d.imgs = await Promise.all(imgs[d.k].map(achicar)); if (d.useS) d.imgsSup = await Promise.all(imgs[d.k + "s"].map(achicar)); d.plantel = await plantelDe(d.nombre, d.k); await plantelGrilla(d.nombre).catch(() => {}); }
       const r = await srv("armarEquipos", datos), notas = [];
       const finales = r.map((x) => {
         const d = datos[x.lado], nueva = leerLinea(x.linea) || { tit: [], sup: [], forma: "", fuente: "" }, prev = d.previa && d.previa.includes(":") ? leerLinea(d.previa) : null;
         const tit = d.useT ? nueva.tit : prev && prev.tit.length ? prev.tit : nueva.tit;
         const sup = d.useS ? nueva.sup : prev && prev.sup.length ? prev.sup : nueva.sup;
         const forma = d.formacion || (d.useT ? nueva.forma || (prev && prev.forma) : (prev && prev.forma) || nueva.forma) || "";
-        const lin = armarLinea({ equipo: d.nombre, forma, tit: tit.slice(0, 11), sup: tit.slice(11).concat(sup), fuente: nueva.fuente || (prev && prev.fuente) || "" });   // siempre con el nombre escrito: no quedan dos líneas del mismo equipo
+        const lin = armarLinea({ equipo: d.nombre, forma, tit: tit.slice(0, 11), sup: tit.slice(11).concat(sup), fuente: nueva.fuente || (prev && prev.fuente) || "", dt: (prev && prev.dt) || nueva.dt || dtDe(d.nombre) });   // siempre con el nombre escrito: no quedan dos líneas del mismo equipo
         notas.push(d.nombre + ": " + (d.useT ? tit.length + (tit.length === 1 ? " titular" : " titulares") : "titulares sin tocar") + " · " + (d.useS ? sup.length + (sup.length === 1 ? " suplente" : " suplentes") : "suplentes sin tocar") + (x.nota && /difer|no está|no disponible/i.test(x.nota) ? " · " + x.nota.replace(/^.*?(diferencias:)/, "$1") : ""));
         return { lin, d, ok: (!d.useT || tit.length === 11) && (!d.useS || sup.length > 0) };
       });
