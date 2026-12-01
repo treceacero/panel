@@ -417,6 +417,9 @@
   .formas .f-bus { margin-bottom:4px; } .formas .f-g { display:flex; flex-wrap:wrap; gap:6px; align-items:center; } .formas .f-g small { flex-basis:100%; font:800 11px var(--f); letter-spacing:.1em; text-transform:uppercase; color:var(--gris); margin-top:4px; }
   .formas { flex-direction:column; align-items:stretch; } .formas .chip[hidden], .formas .f-g[hidden] { display:none; }
   .g-fz { font:800 13px var(--f); padding:6px 9px; background:var(--fondo); outline:1px solid var(--linea); } .g-dt { flex-direction:row; align-items:center; gap:8px; margin:6px 0; } .g-dt input { flex:1; padding:7px 9px; font-size:14px; }
+  .g-j.entro { background:#e3f5ea; } .g-j.salio { background:#fdecee; } .g-j.entro input:disabled, .g-j.salio input:disabled { background:transparent; color:var(--azul); opacity:1; }
+  .g-j .g-cb { flex:none; font:800 12px var(--f); color:#1a7a3e; white-space:nowrap; } .g-j.salio .g-cb { color:var(--rojo); } .g-j.entro .g-agarre { color:#1a9a4a; } .g-j.salio .g-agarre { color:var(--rojo); }
+  .g-pt.entro i { box-shadow:0 0 0 3px #3ddc84; } .g-bn.salio { color:var(--rojo); text-decoration:line-through; }
 </style></head>
 <body>
 <div id="cargando">Cargando el panel…</div>
@@ -1504,7 +1507,7 @@ VISTAS.partido = (m) => {
     const q = vivoESPN.min.match(/^(\d{1,3})(?:\+(\d{1,2}))?/); return q ? q[1] + (q[2] ? "+" + q[2] : "") : "";
   };
   const bloqueoT = () => { const f = faseAhora(); return f === "pre" ? "En la previa no se pueden cargar tarjetas ni cambios: todavía no empezó el partido." : f === "post" ? "El partido ya terminó: no se pueden cargar tarjetas ni cambios." : ""; };
-  const guardarT = async (arr) => { apilar({ tarjetas: st.tarjetas || "" }); const c = { tarjetas: arr.join("; ") }; st.tarjetas = c.tarjetas; cambios.tarjetas = c.tarjetas; pintarT(); pintarS(); refrescar(); try { await guardar("guardarClaves", "partido_vivo", c); } catch (e) {} };
+  const guardarT = async (arr) => { apilar({ tarjetas: st.tarjetas || "" }); const c = { tarjetas: arr.join("; ") }; st.tarjetas = c.tarjetas; cambios.tarjetas = c.tarjetas; pintarT(); pintarS(); refrescar(); try { pintarGrilla(); } catch (e) {} try { await guardar("guardarClaves", "partido_vivo", c); } catch (e) {} };
   const pintarT = () => {
     const L = GT.querySelector("#t-lista"), arr = listaT();
     L.innerHTML = arr.length ? "" : `<div class="vacio" style="padding:6px 0">Sin tarjetas cargadas.</div>`;
@@ -1651,6 +1654,12 @@ VISTAS.partido = (m) => {
         <span class="g-cuenta"></span></div><label class="g-dt">DT<input type="text" class="g-dtn" value="${esc(e.dt || "")}" placeholder="${esc(dtDe(e.equipo) || "Entrenador")}"></label><div class="g-canchita"></div><div class="g-banco"></div><div class="g-ayc">Tocá un jugador y después otro para intercambiarlos (o arrastralo encima). Si el segundo es del banco, es un cambio.</div><div class="g-tit"></div><b class="g-sub">Suplentes</b><div class="g-sup"></div>
         <div class="botonera"><button class="btn sec chico g-mas" data-l="tit">+ Titular</button><button class="btn sec chico g-mas" data-l="sup">+ Suplente</button></div></div>`);
       const cuenta = () => { const n = e.tit.filter((x) => x.nombre.trim()).length; const el = c.querySelector(".g-cuenta"); el.textContent = n + " titulares"; el.classList.toggle("mal", n !== 11); };
+      // cambios cargados en «Tarjetas y cambios» («L 20 70 cambio 8»: sale el 20, entra el 8): en titulares se ve el que ENTRÓ y en suplentes el que SALIÓ
+      const ladoE = (() => { const a = nEq(e.equipo), L = nEq(manual ? st.local : nl.value), V = nEq(manual ? st.visitante : nv.value), m = (x) => x && a && (x === a || x.includes(a) || a.includes(x)); return m(L) ? "L" : m(V) ? "V" : ""; })();
+      const subs = ladoE ? listaT().map((t) => t.match(/^([LV])\s+(\d+)\s+(\S+)\s+cambio\s+(\d+)/i)).filter((q) => q && q[1].toUpperCase() === ladoE).map((q) => ({ sale: q[2], min: q[3].replace(/'$/, ""), entra: q[4] })) : [];
+      const porNum = (n) => e.tit.concat(e.sup).find((x) => x.num === n) || (plan || []).find((x) => x.num === n) || { num: n, nombre: "" };
+      const ahoraDe = (j) => { if (!j.num) return null; let cur = j, ult = null; const us = []; for (let g = 0; g < 4; g++) { const x = subs.find((y) => y.sale === cur.num && !us.includes(y)); if (!x) break; us.push(x); ult = x; cur = porNum(x.entra); } return ult ? { j: cur, min: ult.min, sale: j } : null; };
+      const salioDe = (j) => { const x = j.num && subs.find((y) => y.entra === j.num); return x ? { j: porNum(x.sale), min: x.min, entra: j } : null; };
       const filas = (k) => { const box = c.querySelector(k === "tit" ? ".g-tit" : ".g-sup"); box.innerHTML = "";
         e[k].forEach((j, i) => {
           const f = h(`<div class="g-j" data-k="${k}" data-i="${i}"><span class="g-agarre" title="Arrastrar para mover">⠿</span><input class="g-n" type="text" inputmode="numeric" maxlength="2" value="${esc(j.num)}" placeholder="N.º"><input class="g-nom" type="text" value="${esc(j.nombre)}" placeholder="Nombre" list="dl-${lid}"><span class="g-ok"></span>
@@ -1668,6 +1677,12 @@ VISTAS.partido = (m) => {
           nom.oninput = () => { j.nombre = nom.value; volcar(); cuenta(); verificar(); };
           nom.onchange = () => { const p = buscarJ(j.nombre, plan || []); if (p && !j.num) { j.num = p.num; n.value = p.num; volcar(); verificar(); } };
           verificar();
+          // con un cambio hecho: se muestra quién está ahora (solo mirar; para corregir, se deshace el cambio en «Tarjetas y cambios»)
+          const cb = k === "tit" ? ahoraDe(j) : salioDe(j);
+          if (cb) { n.value = cb.j.num || ""; nom.value = cb.j.nombre || ""; n.disabled = nom.disabled = true; f.querySelectorAll(".g-b").forEach((b) => (b.hidden = true)); ok.textContent = "";
+            f.classList.add(k === "tit" ? "entro" : "salio"); f.querySelector(".g-agarre").textContent = k === "tit" ? "▲" : "▼";
+            f.appendChild(h(`<span class="g-cb">${k === "tit" ? `Entró ${esc(cb.min)}' · por ${esc(cb.sale.num)} ${esc(corto(cb.sale.nombre))}` : `Salió ${esc(cb.min)}' · entró ${esc(cb.entra.num)} ${esc(corto(cb.entra.nombre))}`}</span>`));
+            f.title = "Cambio cargado en «Tarjetas y cambios». Para corregirlo, deshacelo ahí."; }
           up.onclick = () => { if (i) { e[k].splice(i - 1, 0, e[k].splice(i, 1)[0]); volcar(); filas(k); } };
           dn.onclick = () => { if (i < e[k].length - 1) { e[k].splice(i + 1, 0, e[k].splice(i, 1)[0]); volcar(); filas(k); } };
           pasa.onclick = () => { const otro = k === "tit" ? "sup" : "tit"; if (otro === "tit" && e.tit.length >= 11) { aviso("Ya hay 11 titulares. Pasá uno a suplentes primero.", true); return; } e[otro].push(e[k].splice(i, 1)[0]); volcar(); filas("tit"); filas("sup"); cuenta(); };
@@ -1683,10 +1698,11 @@ VISTAS.partido = (m) => {
         let r = String(e.forma || "").split(/[-–]/).map(Number).filter((x) => x > 0); if (r.reduce((a, b) => a + b, 0) !== n - 1) r = n === 11 ? [4, 4, 2] : [Math.max(0, n - 1)];
         const filasC = [1].concat(r); let k = 0, html = "";
         filasC.forEach((cant, fi) => { const y = 88 - fi * (76 / Math.max(1, filasC.length - 1));
-          for (let cc = 0; cc < cant && k < n; cc++, k++) { const x = 100 * (cant - cc) / (cant + 1), j = T[k], idx = e.tit.indexOf(j);
-            html += `<div class="g-pt${fi === 0 ? " arq" : ""}${sel && sel.k === "tit" && sel.i === idx ? " sel" : ""}" data-k="tit" data-i="${idx}" style="left:${x}%;top:${y}%"><i>${esc(j.num || "·")}</i><span>${esc(corto(j.nombre))}</span></div>`; } });
+          for (let cc = 0; cc < cant && k < n; cc++, k++) { const x = 100 * (cant - cc) / (cant + 1), j0 = T[k], idx = e.tit.indexOf(j0), cbj = ahoraDe(j0), j = cbj ? cbj.j : j0;
+            html += `<div class="g-pt${fi === 0 ? " arq" : ""}${cbj ? " entro" : ""}${sel && sel.k === "tit" && sel.i === idx ? " sel" : ""}" data-k="tit" data-i="${idx}" style="left:${x}%;top:${y}%"><i>${esc(j.num || "·")}</i><span>${esc(corto(j.nombre))}</span></div>`; } });
         cancha.innerHTML = n ? html : `<div class="g-ayc" style="color:#fff;padding:30px 10px">Sin titulares todavía</div>`;
-        banco.innerHTML = e.sup.map((j, i) => (j.nombre.trim() || j.num.trim()) ? `<span class="g-bn${sel && sel.k === "sup" && sel.i === i ? " sel" : ""}" data-k="sup" data-i="${i}">${esc((j.num ? j.num + " " : "") + corto(j.nombre))}</span>` : "").join("");
+        banco.innerHTML = e.sup.map((j0, i) => { if (!(j0.nombre.trim() || j0.num.trim())) return ""; const sj = salioDe(j0), j = sj ? sj.j : j0;
+          return `<span class="g-bn${sel && sel.k === "sup" && sel.i === i ? " sel" : ""}${sj ? " salio" : ""}" data-k="sup" data-i="${i}">${sj ? "▼ " : ""}${esc((j.num ? j.num + " " : "") + corto(j.nombre))}</span>`; }).join("");
       };
       const cambiar = (a, b) => {   // intercambia dos jugadores (titular↔titular, titular↔suplente)
         if (a.k === b.k && a.i === b.i) return;
@@ -1712,7 +1728,7 @@ VISTAS.partido = (m) => {
       c.querySelectorAll(".g-mas").forEach((b) => (b.onclick = () => { if (b.dataset.l === "tit" && e.tit.length >= 11) { aviso("Ya hay 11 titulares. Sacá o pasá uno a suplentes primero.", true); return; } e[b.dataset.l].push({ num: "", nombre: "" }); filas(b.dataset.l); const ins = c.querySelectorAll(b.dataset.l === "tit" ? ".g-tit .g-nom" : ".g-sup .g-nom"); ins[ins.length - 1].focus(); cuenta(); }));
       filas("tit"); filas("sup"); cuenta(); dibC();
       const llenarDl = () => { c.querySelector("datalist").innerHTML = (plan || []).map((p) => `<option value="${esc(p.nombre)}">${esc(p.num)}</option>`).join(""); };
-      if (plan) llenarDl(); else plantelGrilla(e.equipo).then((L) => { plan = L; llenarDl(); filas("tit"); filas("sup"); });
+      if (plan) llenarDl(); else plantelGrilla(e.equipo).then((L) => { plan = L; llenarDl(); filas("tit"); filas("sup"); dibC(); });
       // arrastrar con el mouse o el dedo desde ⠿ para cambiar el orden (también entre titulares y suplentes)
       c.addEventListener("pointerdown", (ev) => {
         const ag = ev.target.closest(".g-agarre"); if (!ag) return;
