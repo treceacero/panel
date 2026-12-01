@@ -410,6 +410,10 @@
   .pla-campos .fijo { color:var(--celeste); font-size:11px; } .pla-pie { display:flex; gap:8px; flex-wrap:wrap; } .pla-pie .btn.ro { margin-left:auto; }
   .pla-nuevo { display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; }
   @media (max-width:760px) { .pla-top { grid-template-columns:1fr; } .pla-est { margin-left:0; } }
+  .jug-filtros { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
+  .jug-ver dl.jug-dl { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px 14px; margin:0; } .jug-dl dt { font:800 11px var(--f); letter-spacing:.08em; text-transform:uppercase; color:var(--gris); } .jug-dl dd { margin:0; font-weight:700; }
+  .jug-largo b { font:800 11px var(--f); letter-spacing:.08em; text-transform:uppercase; color:var(--gris); } .jug-largo p { margin:4px 0 0; font-size:14px; line-height:1.45; }
+  .jug-apodo { color:#b35a00; font-style:normal; font-size:16px; } .jug-baja { background:var(--rojo); color:#fff; font-weight:800; font-size:13px; padding:5px 8px; align-self:flex-start; } .jug-nota { margin:0; font-size:14px; background:#fff6cc; padding:6px 8px; }
 </style></head>
 <body>
 <div id="cargando">Cargando el panel…</div>
@@ -607,14 +611,14 @@ function vistaPrevia(src, cls = "") {
 
 /* ---------- Navegación ---------- */
 const SECC = [["inicio", "Inicio", "var(--celeste)"], ["noticias", "Noticias", "var(--amarillo)"], ["relevamiento", "Noticias del día", "var(--amarillo)"], ["camaras", "Cámaras y zócalos", "var(--rojo)"],
-  ["partido", "Partido en vivo", "var(--celeste)"], ["ticker", "Ticker", "var(--amarillo)"], ["correcciones", "Correcciones", "var(--rojo)"], ["escudos", "Escudos", "#fff"], ["planteles", "Planteles", "var(--verde)"],
+  ["partido", "Partido en vivo", "var(--celeste)"], ["ticker", "Ticker", "var(--amarillo)"], ["correcciones", "Correcciones", "var(--rojo)"], ["escudos", "Escudos", "#fff"], ["jugadores", "Jugadores", "var(--verde)"], ["planteles", "Jugadores · edición", "var(--verde)"],
   ["convocatorias", "Convocatorias", "var(--amarillo)"], ["producciones", "Producciones", "var(--rojo)"], ["perfil", "Mi perfil", "var(--celeste)"],
   ["historial", "Historial", "var(--verde)"], ["equipo", "Equipo", "var(--verde)"], ["accesos", "Accesos", "var(--verde)"]];
 // qué puede cada cuenta: "ver", "cargar" (solo noticias: quedan pendientes) o "editar"
 const PERM = (s) => (D && D.permisos || {})[s] || "";
 const NIV = { ver: 1, cargar: 2, editar: 3 };
 const puede = (s, nivel = "editar") => (NIV[PERM(s)] || 0) >= NIV[nivel];
-const visible = (s) => (s === "relevamiento" ? puede("noticias") : false) || ["inicio", "mas", "convocatorias", "perfil"].includes(s) || (s === "equipo" && D.editaPerfiles) || (["historial", "accesos", "equipo"].includes(s) ? !!D.madre : !!PERM(s));
+const visible = (s) => (s === "relevamiento" ? puede("noticias") : false) || ["inicio", "mas", "convocatorias", "perfil", "jugadores"].includes(s) || (s === "equipo" && D.editaPerfiles) || (["historial", "accesos", "equipo"].includes(s) ? !!D.madre : !!PERM(s));
 function nav() {
   const alAire = noticias().filter((n) => esSi(n.mostrar)).length;
   document.getElementById("nav").innerHTML = SECC.filter(([k]) => visible(k)).map(([k, t, c]) => `<button data-s="${k}" class="${k === seccion ? "on" : ""}"><i style="background:${c}"></i>${t}${k === "noticias" ? `<small>${alAire} al aire</small>` : ""}</button>`).join("");
@@ -631,7 +635,7 @@ const TABS = [["inicio", "Inicio", "⌂"], ["noticias", "Noticias", "▤"], ["ca
 })();
 function tabbar() {
   const t = document.getElementById("tabbar");
-  const activa = ["relevamiento", "ticker", "correcciones", "escudos", "planteles", "convocatorias", "producciones", "perfil", "historial", "equipo", "accesos", "mas"].includes(seccion) ? "mas" : seccion;
+  const activa = ["relevamiento", "ticker", "correcciones", "escudos", "planteles", "jugadores", "convocatorias", "producciones", "perfil", "historial", "equipo", "accesos", "mas"].includes(seccion) ? "mas" : seccion;
   t.innerHTML = TABS.filter(([k]) => visible(k)).map(([k, n, i]) => `<button data-s="${k}" class="${k === activa ? "on" : ""}"><i>${i}</i>${n}</button>`).join("");
   t.querySelectorAll("button").forEach((b) => (b.onclick = () => abrir(b.dataset.s)));
   document.getElementById("movtit").textContent = ((SECC.find((x) => x[0] === seccion) || [0, "Panel"])[1]).replace(" y zócalos", "").replace(" en vivo", "");
@@ -640,7 +644,7 @@ function tabbar() {
 // una hoja por sección: al volver a una pestaña se muestra tal cual estaba, sin recargar sus vistas previas
 const hojas = {};
 const DATOS_SEC = { noticias: ["noticias"], camaras: ["camaras"], partido: ["partido"], inicio: ["noticias", "camaras", "historial"], correcciones: ["correcciones"], escudos: ["escudos"], historial: ["historial"], accesos: ["accesos"] };
-const SIN_HOJA = ["ticker"], CONSERVA = ["noticias", "camaras", "partido"], DEL_SERVIDOR = ["convocatorias", "producciones", "equipo", "relevamiento", "perfil"];   // SIN_HOJA: se borra al salir (anima y consume). CONSERVA: se actualiza por partes, sin tocar la vista previa
+const SIN_HOJA = ["ticker"], CONSERVA = ["noticias", "camaras", "partido"], DEL_SERVIDOR = ["convocatorias", "producciones", "equipo", "relevamiento", "perfil", "jugadores", "planteles"];   // SIN_HOJA: se borra al salir (anima y consume). CONSERVA: se actualiza por partes, sin tocar la vista previa
 const firma = (s) => JSON.stringify((DATOS_SEC[s] || []).map((k) => D[k]));
 const sellar = (s = seccion) => { const x = hojas[s]; if (x) { x.firma = firma(s); x.cuando = Date.now(); } };
 function hojaDe(s) { if (!hojas[s]) { const el = document.createElement("div"); el.className = "hoja"; document.getElementById("main").appendChild(el); hojas[s] = { el, firma: "", cuando: 0, y: 0 }; } return hojas[s]; }
@@ -714,7 +718,8 @@ VISTAS.inicio = (m) => {
     ticker: "Qué bloques pasan cada día y los ajustes de la cinta (velocidad, alto, tiempos).",
     correcciones: "Corregir un resultado, un nombre o esconder un partido del ticker.",
     escudos: "Cambiar el escudo de un equipo o de una competencia.",
-    planteles: "Jugadores y cuerpo técnico de cada equipo: datos, apodos, fotos. Se llenan solos y se corrigen acá.",
+    jugadores: "Los planteles completos: buscá por nombre, apodo, posición, equipo o por dónde jugó antes.",
+    planteles: "Editar jugadores y cuerpo técnico: datos, apodos, fotos. Se llenan solos y se corrigen acá.",
     relevamiento: "La lista que arma la búsqueda de las 18:00: elegí qué va a radio y qué a OBS.",
     convocatorias: "Calendario de convocatorias: responder, ver quién va y armar nuevas.",
     producciones: "Las producciones de cada partido (audios, cápsulas, informes, Agentes…) y en qué estado están.",
@@ -1600,8 +1605,10 @@ VISTAS.partido = (m) => {
     await Promise.resolve();
     const k = sinT(nombre); if (planGr[k]) return planGr[k];
     if (!tmFilas) { try { const r = await fetch("https://docs.google.com/spreadsheets/d/1RWYJrnosHmqeEXJoR9lqTS8V6bsuwzusLhwZLm2D1Hc/gviz/tq?tqx=out:csv&headers=1&sheet=planteles"); const c = csv(await r.text()), h0 = cab(c); tmFilas = c.slice(1).map((f) => Object.fromEntries(h0.map((x, i) => [x, f[i] || ""]))); } catch (e) { tmFilas = []; } }
-    const parecido = (a, b) => { a = sinT(a); b = sinT(b); return a === b || a.includes(b) || b.includes(a); };
-    let L = tmFilas.filter((f) => parecido(f.equipo, nombre)).map((f) => ({ num: f.numero, nombre: f.nombre, de: "Transfermarkt" }));
+    // Jugadores (pestaña «planteles»): sin cuerpo técnico; primero el equipo con el nombre exacto, después el que lo contiene
+    const jug = tmFilas.filter((f) => f.nombre && !/^(dt|entrenador|ayudante|preparador|cuerpo)/.test(sinT(f.rol)));
+    let E = jug.filter((f) => nEq(f.equipo) === nEq(nombre)); if (!E.length) E = jug.filter((f) => { const a = nEq(f.equipo), b = nEq(nombre); return a && (a.includes(b) || b.includes(a)); });
+    let L = E.map((f) => ({ num: f.numero, nombre: f.nombre, apodo: f.apodo || "", completo: f.nombre_completo || "", pos: f.posicion || "", de: "Jugadores" }));
     if (!L.length) { const t = await plantelDe(nombre, sinT(nombre) === sinT(nl.value) ? "l" : "v"); L = t.split(";").map((x) => x.trim().match(/^(\d+)\s+(.+?)(?:\s+\(.*\))?$/)).filter(Boolean).map((m) => ({ num: m[1], nombre: m[2], de: "ESPN" })); }
     return (planGr[k] = L);
   }
@@ -1609,7 +1616,7 @@ VISTAS.partido = (m) => {
   const buscarJ = (nombre, L) => {   // el jugador del plantel que corresponde a un nombre escrito
     const w = toks(nombre); if (!w.length) return null; let mejor = null, pts = 0;
     L.forEach((p) => { const pt = toks(p.nombre); let x = 0;
-      if (sinT(p.nombre) === sinT(nombre)) x = 100; else if (w.length > 1 && w.every((y) => pt.includes(y))) x = 60; else if (pt[1] === w[w.length - 1]) x = 45; else if (pt.slice(1).includes(w[w.length - 1])) x = 30; else if (pt.length === 1 && pt[0] === w[0]) x = 45;
+      if (sinT(p.nombre) === sinT(nombre)) x = 100; else if (p.apodo && sinT(p.apodo).trim() === sinT(nombre).replace(/["“”«»]/g, "").trim()) x = 90; else if (p.completo && w.length > 1 && w.every((y) => toks(p.completo).includes(y))) x = 55; else if (w.length > 1 && w.every((y) => pt.includes(y))) x = 60; else if (pt[1] === w[w.length - 1]) x = 45; else if (pt.slice(1).includes(w[w.length - 1])) x = 30; else if (pt.length === 1 && pt[0] === w[0]) x = 45;
       if (x > pts) { pts = x; mejor = p; } });
     return pts >= 30 ? mejor : null;
   };
@@ -2080,7 +2087,7 @@ const GRUPOS_PL = ["Arqueros", "Defensas", "Mediocampistas", "Delanteros", "Sin 
 const edadDe = (f) => { const m = String(f || "").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!m) return ""; const n = new Date(+m[3], +m[2] - 1, +m[1]), h = new Date(); let e = h.getFullYear() - n.getFullYear(); if (h < new Date(h.getFullYear(), n.getMonth(), n.getDate())) e--; return e > 0 && e < 90 ? e : ""; };
 async function cargarPla(forzar) { if (!PLA || forzar) PLA = await srv("leerPlanteles"); return PLA; }
 VISTAS.planteles = (m) => {
-  m.innerHTML = titulo("Planteles") + `<div class="card form pla" id="pla"><div class="vacio">Cargando planteles…</div></div>`;
+  m.innerHTML = titulo("Jugadores · edición") + `<div class="card form pla" id="pla"><div class="vacio">Cargando planteles…</div></div>`;
   const F = m.querySelector("#pla"), ed = puede("planteles");
   cargarPla().then(() => pintar()).catch((e) => (F.innerHTML = `<div class="vacio">No se pudieron leer los planteles: ${esc(e.message)}</div>`));
   const equipos = () => { const L = PLA.equipos.map((e) => e.nombre); PLA.filas.forEach((f) => { if (f.equipo && !L.some((x) => nEq(x) === nEq(f.equipo))) L.push(f.equipo); }); return L.sort((a, b) => a.localeCompare(b, "es")); };
@@ -2185,6 +2192,78 @@ function recorte34(f) {
     ok(c.toDataURL("image/jpeg", 0.88).split(",")[1]); }; im.src = r.result; }; r.readAsDataURL(f); });
 }
 
+/* ---------- Jugadores (para todos): mirar los planteles completos, buscar y filtrar. Editar va en «Jugadores · edición» ---------- */
+let JUG = null, jugF = { eq: "", q: "", pos: -1, paso: "", nac: "", baja: false, vence: false, dt: true }, jugVer = null;
+VISTAS.jugadores = (m) => {
+  m.innerHTML = titulo("Jugadores") + `<div class="card form pla" id="jug"><div class="vacio">Cargando jugadores…</div></div>`;
+  const F = m.querySelector("#jug");
+  (JUG ? Promise.resolve(JUG) : srv("leerJugadores").then((d) => (JUG = d))).then(() => pintar()).catch((e) => (F.innerHTML = `<div class="vacio">No se pudieron leer los jugadores: ${esc(e.message)}</div>`));
+  srv("leerJugadores").then((d) => { const cambio = JSON.stringify(d) !== JSON.stringify(JUG); JUG = d; if (cambio && seccion === "jugadores" && !F.contains(document.activeElement)) pintar(); }).catch(() => {});   // por detrás, al día
+  const equipos = () => { const L = []; JUG.filas.forEach((f) => { if (f.equipo && !L.some((x) => nEq(x) === nEq(f.equipo))) L.push(f.equipo); }); return L.sort((a, b) => a.localeCompare(b, "es")); };
+  const nacs = () => [...new Set(JUG.filas.flatMap((f) => String(f.nacionalidad || "").split("/").map((x) => x.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b, "es"));
+  const anio = new Date().getFullYear();
+  const filtrar = () => {
+    const q = sinT(jugF.q).trim(), paso = sinT(jugF.paso).trim();
+    return JUG.filas.filter((j) => {
+      const g = grupoPos(j);
+      if (jugF.eq && nEq(j.equipo) !== nEq(jugF.eq)) return false;
+      if (jugF.pos >= 0 && g !== jugF.pos) return false;
+      if (!jugF.dt && g === 5) return false;
+      if (q && !sinT([j.numero, j.nombre, j.apodo, j.nombre_completo].join(" ")).includes(q)) return false;
+      if (paso && !sinT(j.carrera).includes(paso)) return false;
+      if (jugF.nac && !String(j.nacionalidad || "").split("/").map((x) => x.trim()).includes(jugF.nac)) return false;
+      if (jugF.baja && !j.baja) return false;
+      if (jugF.vence && !new RegExp("/" + anio + "$").test(String(j.contrato || "").trim())) return false;
+      return true;
+    });
+  };
+  function pintar() {
+    const L = filtrar(), porEq = {};
+    L.forEach((j) => (porEq[j.equipo] = porEq[j.equipo] || []).push(j));
+    const POSF = [["Todos", -1], ["Arqueros", 0], ["Defensas", 1], ["Mediocampistas", 2], ["Delanteros", 3], ["Cuerpo técnico", 5]];
+    F.innerHTML = `<div class="jug-filtros">
+        <label>Equipo<select id="j-eq"><option value="">Todos los equipos</option>${equipos().map((e) => `<option${nEq(e) === nEq(jugF.eq) ? " selected" : ""}>${esc(e)}</option>`).join("")}</select></label>
+        <label>Buscar<input type="text" id="j-q" placeholder="Nombre, apodo o número" value="${esc(jugF.q)}"></label>
+        <label>Pasó por…<input type="text" id="j-paso" placeholder="Ej.: Defensor, Boca, River Plate" value="${esc(jugF.paso)}"></label>
+        <label>Nacionalidad<select id="j-nac"><option value="">Todas</option>${nacs().map((n) => `<option${n === jugF.nac ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div>
+      <div class="chips">${POSF.map(([t, v]) => `<button class="chip${jugF.pos === v ? " on" : ""}" data-pos="${v}">${t}</button>`).join("")}
+        <button class="chip c-rojo${jugF.baja ? " on" : ""}" data-t="baja">Solo bajas</button><button class="chip${jugF.vence ? " on" : ""}" data-t="vence">Vence contrato en ${anio}</button></div>
+      <p class="ayuda pla-ay">${L.length} resultado${L.length === 1 ? "" : "s"}${jugF.paso ? ` · jugaron en «${esc(jugF.paso)}»` : ""}. Tocá una ficha para ver todos los datos.${puede("planteles") ? " Para corregir, andá a «Jugadores · edición»." : ""}</p>
+      <div id="jug-ver"></div>
+      ${Object.keys(porEq).sort((a, b) => a.localeCompare(b, "es")).map((eq) => `<div class="pla-g">${jugF.eq ? "" : `<b>${esc(eq)} (${porEq[eq].length})</b>`}${GRUPOS_PL.map((g, gi) => { const G = porEq[eq].filter((j) => grupoPos(j) === gi).sort((a, b) => (+a.numero || 999) - (+b.numero || 999)); return G.length ? `${jugF.eq || jugF.pos >= 0 ? `<b>${g} (${G.length})</b>` : ""}<div class="pla-grid">${G.map(fichaJ).join("")}</div>` : ""; }).join("")}</div>`).join("") || `<div class="vacio">No hay jugadores con esos filtros.</div>`}`;
+    F.querySelector("#j-eq").onchange = (e) => { jugF.eq = e.target.value; pintar(); };
+    F.querySelector("#j-nac").onchange = (e) => { jugF.nac = e.target.value; pintar(); };
+    [["#j-q", "q"], ["#j-paso", "paso"]].forEach(([id, k]) => { const i = F.querySelector(id); i.oninput = () => { jugF[k] = i.value; const p = i.selectionStart; clearTimeout(pintar.t); pintar.t = setTimeout(() => { pintar(); const i2 = F.querySelector(id); i2.focus(); i2.setSelectionRange(p, p); }, 250); }; });
+    F.querySelectorAll("[data-pos]").forEach((b) => (b.onclick = () => { jugF.pos = +b.dataset.pos; pintar(); }));
+    F.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { jugF[b.dataset.t] = !jugF[b.dataset.t]; pintar(); }));
+    F.querySelectorAll(".pla-f").forEach((c) => (c.onclick = () => { jugVer = JUG.filas.find((x) => x._fila === +c.dataset.f); ver(); }));
+    if (jugVer) ver();
+  }
+  function fichaJ(j) {
+    const ed = edadDe(j.nacimiento), dt = grupoPos(j) === 5, ini = String(j.nombre || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("");
+    const vence = new RegExp("/" + anio + "$").test(String(j.contrato || "").trim());
+    const paso = jugF.paso && (String(j.carrera || "").split(/→|>/).map((x) => x.trim()).filter((x) => sinT(x).includes(sinT(jugF.paso))).map((x) => x.replace(/\s*\(.*\)$/, "")).join(", "));
+    return `<button class="pla-f${j.baja ? " baja" : ""}" data-f="${j._fila}">${j.foto ? `<img src="${esc(img(j.foto))}" alt="" loading="lazy">` : `<span class="pla-ini">${esc(ini)}</span>`}
+      <span class="pla-n">${esc(j.numero || (dt ? "DT" : "–"))}</span><span class="pla-t"><b>${esc(j.nombre)}</b>${j.apodo ? `<i>“${esc(j.apodo)}”</i>` : ""}
+      <small>${esc([dt ? j.rol : j.posicion, ed ? ed + " años" : "", j.nacionalidad, jugF.eq ? "" : j.equipo].filter(Boolean).join(" · "))}</small>
+      <span class="pla-ch">${j.baja ? `<em class="r">Baja</em>` : ""}${/cedid|préstamo|prestamo/i.test(j.situacion) ? `<em>Cedido</em>` : ""}${vence ? `<em class="a">Vence ${anio}</em>` : ""}${j.goles && +j.goles ? `<em>${esc(j.goles)} gol${+j.goles > 1 ? "es" : ""}</em>` : ""}${paso ? `<em>${esc(paso)}</em>` : ""}</span></span></button>`;
+  }
+  function ver() {
+    const E = F.querySelector("#jug-ver"), j = jugVer; if (!E || !j) return; const ed = edadDe(j.nacimiento);
+    const fila = (t, v) => v ? `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>` : "";
+    E.innerHTML = `<div class="pla-edit card jug-ver"><div class="pla-eh"><div class="pla-foto">${j.foto ? `<img src="${esc(img(j.foto))}" alt="">` : `<span>Sin foto</span>`}</div>
+      <div><h3>${esc(j.numero ? j.numero + " · " : "")}${esc(j.nombre)}${j.apodo ? ` <i class="jug-apodo">“${esc(j.apodo)}”</i>` : ""}</h3><small>${esc([j.equipo, grupoPos(j) === 5 ? j.rol : j.posicion].filter(Boolean).join(" · "))}</small>
+      ${j.baja ? `<div class="jug-baja">Baja: ${esc(j.baja)}</div>` : ""}${j.nota ? `<p class="jug-nota">${esc(j.nota)}</p>` : ""}</div></div>
+      <dl class="jug-dl">${fila("Nombre completo", j.nombre_completo)}${fila("Nació", [j.nacimiento, ed ? ed + " años" : ""].filter(Boolean).join(" · "))}${fila("Lugar", j.lugar)}${fila("Nacionalidad", j.nacionalidad)}
+        ${fila("Altura", j.altura)}${fila("Peso", j.peso)}${fila("Pie", j.pie)}${fila("Partidos", j.partidos)}${fila("Goles", j.goles)}${fila("Valor", j.valor)}${fila("Contrato hasta", j.contrato)}${fila("Situación", j.situacion)}</dl>
+      ${j.carrera ? `<div class="jug-largo"><b>Carrera</b><p>${esc(j.carrera)}</p></div>` : ""}${j.lesiones ? `<div class="jug-largo"><b>Lesiones</b><p>${esc(j.lesiones)}</p></div>` : ""}
+      <small class="ayuda">${j.fuente ? "Fuente: " + esc(j.fuente) : ""}${j.actualizado ? " · " + esc(j.actualizado) : ""}${j.credito_foto ? " · Foto: " + esc(j.credito_foto) : ""}</small>
+      <div class="pla-pie"><button class="btn sec" id="jug-c">Cerrar</button>${puede("planteles") ? `<button class="btn ce chico" id="jug-e">Editar en «Jugadores · edición»</button>` : ""}</div></div>`;
+    E.scrollIntoView({ behavior: "smooth", block: "start" });
+    E.querySelector("#jug-c").onclick = () => { jugVer = null; E.innerHTML = ""; };
+    const be = E.querySelector("#jug-e"); if (be) be.onclick = () => { plaEq = j.equipo; plaEdit = Object.assign({}, j); PLA = null; jugVer = null; abrir("planteles"); };
+  }
+};
 VISTAS.escudos = (m) => {
   m.innerHTML = titulo("Escudos") + `<div class="card form" id="fe"></div>`;
   const F = m.querySelector("#fe"); F.innerHTML = `<h2><i style="background:var(--azul)"></i>Escudos propios</h2>
@@ -2223,7 +2302,7 @@ VISTAS.historial = (m) => {
 };
 
 /* ---------- Accesos (solo la cuenta madre) ---------- */
-const SECS_ACC = [["noticias", "Noticias"], ["camaras", "Cámaras"], ["partido", "Partido"], ["ticker", "Ticker"], ["correcciones", "Correcciones"], ["escudos", "Escudos"], ["planteles", "Planteles"], ["convocatorias", "Convocatorias"], ["producciones", "Producciones"]];
+const SECS_ACC = [["noticias", "Noticias"], ["camaras", "Cámaras"], ["partido", "Partido"], ["ticker", "Ticker"], ["correcciones", "Correcciones"], ["escudos", "Escudos"], ["planteles", "Jugadores · edición"], ["convocatorias", "Convocatorias"], ["producciones", "Producciones"]];
 const ROLES = {
   produccion: ["Producción", { noticias: "editar", producciones: "editar" }],
   conductor: ["Conductor de las previas (mira producciones)", { producciones: "ver" }],
