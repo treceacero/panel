@@ -426,6 +426,8 @@
   .onc-cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .onc-cols h5 { font:800 11px var(--f); letter-spacing:.1em; text-transform:uppercase; color:var(--gris); margin:6px 0 4px; } .onc-cols ol, .onc-cols ul { margin:0; padding-left:20px; font-size:14px; } .onc-cols li.hl { background:var(--amarillo); }
   .onc-dt { margin-top:6px; font-weight:800; } .onc-dt b { background:var(--azul); color:var(--amarillo); padding:2px 6px; font-size:12px; } .onc-sup { font-size:13px; }
   @media (max-width:760px) { .onc-cols { grid-template-columns:1fr; } }
+  #fpr .pr-scroll { overflow-x:auto; } #fpr table.ed { width:max-content; min-width:100%; } #fpr table.ed td:first-child input { width:44px; text-align:center; }
+  #fpr table.ed select { width:auto; min-width:228px; font-size:13px; } #fpr table.ed th { white-space:nowrap; }
 </style></head>
 <body>
 <div id="cargando">Cargando el panel…</div>
@@ -2054,7 +2056,8 @@ function tablaEditable(cont, t, cols, opc = {}) {
   return { filas: () => filas };
 }
 VISTAS.ticker = (m) => {
-  m.innerHTML = titulo("Ticker") + `<div class="cuerpo" style="grid-template-columns:minmax(420px,1fr) minmax(420px,1fr)"><div style="display:flex;flex-direction:column;gap:20px"><div class="card form" id="fa"></div><div class="card form" id="fpr"></div></div><div class="card vista" id="vt"></div></div>
+  m.innerHTML = titulo("Ticker") + `<div class="cuerpo" style="grid-template-columns:minmax(420px,1fr) minmax(420px,1fr)"><div style="display:flex;flex-direction:column;gap:20px"><div class="card form" id="fa"></div></div><div class="card vista" id="vt"></div></div>
+    <div class="card form" id="fpr"></div>
     <div class="card form" id="ftab"></div>
     <div class="card form todo-ticker"><h2><i style="background:var(--amarillo)"></i>Todo el material del día</h2><span class="ayuda" style="font-size:12px;color:var(--gris);font-weight:600">Todos los bloques que pasan por la cinta, uno abajo del otro. Arriba podés elegir otro día de la semana.</span>
       <iframe src="${conVer(WEB + "ticker.html?vista")}" title="Todo el material del ticker" loading="lazy"></iframe><a href="${conVer(WEB + "ticker.html?vista")}" target="_blank" style="font-weight:700">Abrir en pantalla completa ↗</a></div>
@@ -2070,7 +2073,9 @@ VISTAS.ticker = (m) => {
   const c = cab(D.programa), ib = c.findIndex((x) => /bloques disponibles/.test(x));
   const bloques = ib >= 0 ? D.programa.slice(1).map((f) => f[ib]).filter(Boolean) : [];
   const DIAS = ["orden", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
-  const tp = tablaEditable(P, D.programa, DIAS, { opciones: Object.fromEntries(DIAS.slice(1).map((d) => [d, bloques])), titulos: { orden: "#" } });
+  const caja = h(`<div class="pr-scroll"></div>`); P.appendChild(caja);   // a todo el ancho y con desplazamiento lateral: los nombres de los bloques se leen enteros
+  const tp = tablaEditable(caja, D.programa, DIAS, { opciones: Object.fromEntries(DIAS.slice(1).map((d) => [d, bloques])), titulos: { orden: "#" } });
+  const bMas = caja.querySelector(":scope > .btn"); if (bMas) P.appendChild(bMas);
   const pp = h(`<div class="pie"><button class="btn am">Guardar el programa</button></div>`); pp.firstChild.onclick = () => guardar("guardarTabla", "programa", tp.filas().map((f, i) => [String(i + 1), ...f.slice(1)]), 8).then(recargar).catch(() => {}); P.appendChild(pp);
   tablasTicker(m.querySelector("#ftab"));
 };
