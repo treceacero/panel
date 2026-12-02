@@ -2366,7 +2366,7 @@ VISTAS.onces = (m) => {
         <label>Buscar jugador<input type="text" id="o-q" placeholder="Nombre o número" value="${esc(oncF.q)}"></label></div>
       <div class="chips"><button class="chip${oncF.vista === "tendencias" ? " on" : ""}" data-v="tendencias">📊 Tendencias</button><button class="chip${oncF.vista === "partidos" ? " on" : ""}" data-v="partidos">📋 Partido por partido</button>
         ${ed ? `<button class="btn sec chico" id="o-traer" style="margin-left:auto">⟳ Traer los últimos partidos</button>` : ""}</div>
-      <p class="ayuda pla-ay">${L.length} partido${L.length === 1 ? "" : "s"} registrado${L.length === 1 ? "" : "s"} de ${esc(oncF.eq)}. Se cargan solos todos los días a las 8 con los partidos terminados (365Scores: Liga AUF, Copa AUF y los uruguayos en Libertadores y Sudamericana). También se guardan desde Partido en vivo.</p>
+      <p class="ayuda pla-ay">${L.length} partido${L.length === 1 ? "" : "s"} registrado${L.length === 1 ? "" : "s"} de ${esc(oncF.eq)}. Se cargan solos todos los lunes a las 8 con los partidos de la semana (365Scores: Liga AUF, Copa AUF y los uruguayos en Libertadores y Sudamericana). También se guardan desde Partido en vivo.</p>
       <div id="o-cuerpo"></div>`;
     F.querySelector("#o-eq").onchange = (e) => { oncF.eq = e.target.value; pintar(); };
     F.querySelector("#o-to").onchange = (e) => { oncF.torneo = e.target.value; pintar(); };
