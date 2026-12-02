@@ -420,6 +420,12 @@
   .g-j.entro { background:#e3f5ea; } .g-j.salio { background:#fdecee; } .g-j.entro input:disabled, .g-j.salio input:disabled { background:transparent; color:var(--azul); opacity:1; }
   .g-j .g-cb { flex:none; font:800 12px var(--f); color:#1a7a3e; white-space:nowrap; } .g-j.salio .g-cb { color:var(--rojo); } .g-j.entro .g-agarre { color:#1a9a4a; } .g-j.salio .g-agarre { color:var(--rojo); }
   .g-pt.entro i { box-shadow:0 0 0 3px #3ddc84; } .g-bn.salio { color:var(--rojo); text-decoration:line-through; }
+  .eq-tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; } .eq-tabs .chip { font-size:15px; padding:10px 14px; }
+  .onc-t td, .onc-t th { padding:6px 8px; } .onc-t td.n { text-align:center; }
+  .onc-p { padding:12px 14px; display:flex; flex-direction:column; gap:8px; margin-bottom:10px; } .onc-cab { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; } .onc-cab em { font-style:normal; font-weight:900; background:var(--azul); color:#fff; padding:2px 8px; } .onc-cab small { color:var(--gris); font-weight:600; }
+  .onc-cols { display:grid; grid-template-columns:1fr 1fr; gap:14px; } .onc-cols h5 { font:800 11px var(--f); letter-spacing:.1em; text-transform:uppercase; color:var(--gris); margin:6px 0 4px; } .onc-cols ol, .onc-cols ul { margin:0; padding-left:20px; font-size:14px; } .onc-cols li.hl { background:var(--amarillo); }
+  .onc-dt { margin-top:6px; font-weight:800; } .onc-dt b { background:var(--azul); color:var(--amarillo); padding:2px 6px; font-size:12px; } .onc-sup { font-size:13px; }
+  @media (max-width:760px) { .onc-cols { grid-template-columns:1fr; } }
 </style></head>
 <body>
 <div id="cargando">Cargando el panel…</div>
@@ -617,14 +623,14 @@ function vistaPrevia(src, cls = "") {
 
 /* ---------- Navegación ---------- */
 const SECC = [["inicio", "Inicio", "var(--celeste)"], ["noticias", "Noticias", "var(--amarillo)"], ["relevamiento", "Noticias del día", "var(--amarillo)"], ["camaras", "Cámaras y zócalos", "var(--rojo)"],
-  ["partido", "Partido en vivo", "var(--celeste)"], ["ticker", "Ticker", "var(--amarillo)"], ["correcciones", "Correcciones", "var(--rojo)"], ["escudos", "Escudos", "#fff"], ["jugadores", "Jugadores", "var(--verde)"], ["planteles", "Jugadores · edición", "var(--verde)"],
+  ["partido", "Partido en vivo", "var(--celeste)"], ["ticker", "Ticker", "var(--amarillo)"], ["correcciones", "Correcciones", "var(--rojo)"], ["escudos", "Escudos", "#fff"], ["equipos", "Equipos", "var(--verde)"],
   ["convocatorias", "Convocatorias", "var(--amarillo)"], ["producciones", "Producciones", "var(--rojo)"], ["perfil", "Mi perfil", "var(--celeste)"],
   ["historial", "Historial", "var(--verde)"], ["equipo", "Equipo", "var(--verde)"], ["accesos", "Accesos", "var(--verde)"]];
 // qué puede cada cuenta: "ver", "cargar" (solo noticias: quedan pendientes) o "editar"
 const PERM = (s) => (D && D.permisos || {})[s] || "";
 const NIV = { ver: 1, cargar: 2, editar: 3 };
 const puede = (s, nivel = "editar") => (NIV[PERM(s)] || 0) >= NIV[nivel];
-const visible = (s) => (s === "relevamiento" ? puede("noticias") : false) || ["inicio", "mas", "convocatorias", "perfil", "jugadores"].includes(s) || (s === "equipo" && D.editaPerfiles) || (["historial", "accesos", "equipo"].includes(s) ? !!D.madre : !!PERM(s));
+const visible = (s) => (s === "relevamiento" ? puede("noticias") : false) || ["inicio", "mas", "convocatorias", "perfil", "jugadores", "equipos", "onces"].includes(s) || (s === "equipo" && D.editaPerfiles) || (["historial", "accesos", "equipo"].includes(s) ? !!D.madre : !!PERM(s));
 function nav() {
   const alAire = noticias().filter((n) => esSi(n.mostrar)).length;
   document.getElementById("nav").innerHTML = SECC.filter(([k]) => visible(k)).map(([k, t, c]) => `<button data-s="${k}" class="${k === seccion ? "on" : ""}"><i style="background:${c}"></i>${t}${k === "noticias" ? `<small>${alAire} al aire</small>` : ""}</button>`).join("");
@@ -641,7 +647,7 @@ const TABS = [["inicio", "Inicio", "⌂"], ["noticias", "Noticias", "▤"], ["ca
 })();
 function tabbar() {
   const t = document.getElementById("tabbar");
-  const activa = ["relevamiento", "ticker", "correcciones", "escudos", "planteles", "jugadores", "convocatorias", "producciones", "perfil", "historial", "equipo", "accesos", "mas"].includes(seccion) ? "mas" : seccion;
+  const activa = ["relevamiento", "ticker", "correcciones", "escudos", "planteles", "jugadores", "equipos", "convocatorias", "producciones", "perfil", "historial", "equipo", "accesos", "mas"].includes(seccion) ? "mas" : seccion;
   t.innerHTML = TABS.filter(([k]) => visible(k)).map(([k, n, i]) => `<button data-s="${k}" class="${k === activa ? "on" : ""}"><i>${i}</i>${n}</button>`).join("");
   t.querySelectorAll("button").forEach((b) => (b.onclick = () => abrir(b.dataset.s)));
   document.getElementById("movtit").textContent = ((SECC.find((x) => x[0] === seccion) || [0, "Panel"])[1]).replace(" y zócalos", "").replace(" en vivo", "");
@@ -650,13 +656,13 @@ function tabbar() {
 // una hoja por sección: al volver a una pestaña se muestra tal cual estaba, sin recargar sus vistas previas
 const hojas = {};
 const DATOS_SEC = { noticias: ["noticias"], camaras: ["camaras"], partido: ["partido"], inicio: ["noticias", "camaras", "historial"], correcciones: ["correcciones"], escudos: ["escudos"], historial: ["historial"], accesos: ["accesos"] };
-const SIN_HOJA = ["ticker"], CONSERVA = ["noticias", "camaras", "partido"], DEL_SERVIDOR = ["convocatorias", "producciones", "equipo", "relevamiento", "perfil", "jugadores", "planteles"];   // SIN_HOJA: se borra al salir (anima y consume). CONSERVA: se actualiza por partes, sin tocar la vista previa
+const SIN_HOJA = ["ticker"], CONSERVA = ["noticias", "camaras", "partido"], DEL_SERVIDOR = ["convocatorias", "producciones", "equipo", "relevamiento", "perfil", "jugadores", "planteles", "equipos"];   // SIN_HOJA: se borra al salir (anima y consume). CONSERVA: se actualiza por partes, sin tocar la vista previa
 const firma = (s) => JSON.stringify((DATOS_SEC[s] || []).map((k) => D[k]));
 const sellar = (s = seccion) => { const x = hojas[s]; if (x) { x.firma = firma(s); x.cuando = Date.now(); } };
 function hojaDe(s) { if (!hojas[s]) { const el = document.createElement("div"); el.className = "hoja"; document.getElementById("main").appendChild(el); hojas[s] = { el, firma: "", cuando: 0, y: 0 }; } return hojas[s]; }
 function mostrarHoja(s) { Object.keys(hojas).forEach((k) => (hojas[k].el.hidden = k !== s)); }
 function salirDe(s) { const x = hojas[s]; if (!x) return; x.y = window.scrollY; if (SIN_HOJA.includes(s)) { x.el.remove(); delete hojas[s]; } }
-function normalS(s) { if (s === "fotos" || s === "titulares") { subNot = s; s = "noticias"; } return visible(s) ? s : "inicio"; }   // links directos (?seccion=fotos, el mail de los lunes)
+function normalS(s) { if (s === "fotos" || s === "titulares") { subNot = s; s = "noticias"; } if (s === "jugadores" || s === "onces" || s === "planteles") { subEq = s; s = "equipos"; } return visible(s) ? s : "inicio"; }   // links directos (?seccion=fotos, el mail de los lunes)
 // cambiar de pestaña: la selección cambia ya y, si la hoja sigue al día, aparece sin redibujar nada
 function abrir(s) {
   s = normalS(s); if (s === seccion) return;
@@ -724,8 +730,7 @@ VISTAS.inicio = (m) => {
     ticker: "Qué bloques pasan cada día y los ajustes de la cinta (velocidad, alto, tiempos).",
     correcciones: "Corregir un resultado, un nombre o esconder un partido del ticker.",
     escudos: "Cambiar el escudo de un equipo o de una competencia.",
-    jugadores: "Los planteles completos: buscá por nombre, apodo, posición, equipo o por dónde jugó antes.",
-    planteles: "Editar jugadores y cuerpo técnico: datos, apodos, fotos. Se llenan solos y se corrigen acá.",
+    equipos: "Jugadores de cada plantel (buscá por nombre, posición o dónde jugó), los onces iniciales de cada partido con sus cambios y tendencias.",
     relevamiento: "La lista que arma la búsqueda de las 18:00: elegí qué va a radio y qué a OBS.",
     convocatorias: "Calendario de convocatorias: responder, ver quién va y armar nuevas.",
     producciones: "Las producciones de cada partido (audios, cápsulas, informes, Agentes…) y en qué estado están.",
@@ -1423,7 +1428,7 @@ VISTAS.partido = (m) => {
       vivo({ inicio_tiempo: hh }); aviso("Reloj: " + relojTxt());
     }));
     clearInterval(window.__relojAj); window.__relojAj = setInterval(pintarReloj, 1000); setTimeout(pintarReloj, 0);
-    G2.querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => vivo(Object.assign({ estado: b.dataset.e }, /T$/.test(b.dataset.e) ? { inicio_tiempo: ahora() } : {}, b.dataset.e === "1T" && st.goles_local === "" ? { goles_local: "0", goles_visitante: "0" } : {}, b.dataset.e === "PREVIA" ? { inicio_tiempo: "", minuto: "", goles_local: "", goles_visitante: "" } : {}))));
+    G2.querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => (b.dataset.e === "FIN" && setTimeout(() => window.__guardarOnces && window.__guardarOnces(), 2500), vivo(Object.assign({ estado: b.dataset.e }, /T$/.test(b.dataset.e) ? { inicio_tiempo: ahora() } : {}, b.dataset.e === "1T" && st.goles_local === "" ? { goles_local: "0", goles_visitante: "0" } : {}, b.dataset.e === "PREVIA" ? { inicio_tiempo: "", minuto: "", goles_local: "", goles_visitante: "" } : {})))));
     const agregar = (lado, roja) => {
       // se pregunta en pantalla quién fue (se puede dejar vacío)
       const Q = G2.querySelector("#quien");
@@ -1599,7 +1604,7 @@ VISTAS.partido = (m) => {
     <div class="botonera"><button class="btn ce" id="a-ia" data-q="tit">✨ Armar titulares</button><button class="btn ce" id="a-is" data-q="sup">✨ Armar suplentes</button><button class="btn am" id="a-it" data-q="todo">✨ Armar todo el equipo</button><span id="a-cnt" class="ayuda" style="align-self:center"></span></div>
     <div id="a-grilla" class="grilla"></div>
     <details class="a-crudo"><summary>Ver como texto</summary><textarea id="a-txt" rows="5" placeholder="Peñarol (4-4-2): 1 Aguerre, 3 Nández, 10 Fernández… | Placa del club | Suplentes: 25 Silva, …"></textarea></details>
-    <div class="botonera"><button class="btn sec" id="a-ok">Guardar ahora</button><span class="ayuda" style="align-self:center">Se guarda solo: lo ven todos los dispositivos.</span><button class="btn sec chico" id="a-no">Borrar</button></div>
+    <div class="botonera"><button class="btn sec" id="a-ok">Guardar ahora</button><button class="btn ce" id="a-onces" title="Registra los titulares, suplentes, cambios, goles y tarjetas en Equipos → Onces iniciales">📋 Guardar en Onces iniciales</button><span class="ayuda" style="align-self:center">Se guarda solo: lo ven todos los dispositivos.</span><button class="btn sec chico" id="a-no">Borrar</button></div>
     <span class="ayuda">Para cada equipo: pegá el texto de titulares y suplentes, sumá las imágenes que tengas y, si querés, elegí la formación. «Armar titulares» arma solo los titulares y deja los suplentes como estaban; «Armar suplentes» al revés; «Armar todo el equipo» arma las dos cosas juntas (lo que esté vacío no se toca). El armado busca a cada jugador en el plantel de Transfermarkt y le pone el número. Si hay diferencias, manda la placa del club, después Flashscore, después el texto y por último Transfermarkt; te avisa cuáles. Revisá el resultado y tocá «Guardar alineación». En las copas y la Selección sale sola de ESPN.</span></div>`);
   const aTxt = GA.querySelector("#a-txt"); aTxt.value = st.alineacion || "";
   const guardarASolo = debounce((v) => { if ((st.alineacion || "") === v) return; apilar({ alineacion: st.alineacion || "" }); const c = { alineacion: v }; st.alineacion = v; D.partido = conClaves(D.partido, c); enCola("guardarClaves", ["partido_vivo", c]); sellar(); refrescar();
@@ -1757,6 +1762,31 @@ VISTAS.partido = (m) => {
     guardarA(v);
   };
   GA.querySelector("#a-no").onclick = () => guardarA("");
+  // registrar el partido en Equipos → Onces iniciales (titulares, suplentes, cambios, goles, tarjetas y DT de cada equipo)
+  const guardarOnces = async (b, solo) => {
+    const eqsL = aTxt.value.split("\n").map((l) => l.trim()).filter((l) => l && esLinea(l)).map(leerLinea).filter(Boolean);
+    const nomL = (manual ? st.local : nl.value) || "", nomV = (manual ? st.visitante : nv.value) || "";
+    const ladoDe = (eq) => { const a = nEq(eq), m = (x) => x && a && (nEq(x) === a || nEq(x).includes(a) || a.includes(nEq(x))); return m(nomL) ? "L" : m(nomV) ? "V" : ""; };
+    const quien = (e, num) => { const j = e.tit.concat(e.sup).find((x) => x.num === num); return num + (j && j.nombre ? " " + j.nombre : ""); };
+    const envios = eqsL.map((e) => {
+      const lado = ladoDe(e.equipo); if (!lado) return null;
+      const T = listaT().map((t) => t.match(/^([LV])\s+(\d+)\s+(\S+)\s+(amarilla|roja|cambio)\s*(\d+)?/i)).filter((q) => q && q[1].toUpperCase() === lado);
+      const gL = +(st.goles_local || 0), gV = +(st.goles_visitante || 0), golesE = (st.incidencias || "").split(/[;\n]/).map((x) => x.trim()).filter((x) => new RegExp("^" + lado + "\\s").test(x) && !/\broja\b/i.test(x));
+      return { partido_id: st.partido_id ? "panel:" + st.partido_id + ":" + hoyUY() : "", fecha: hoyUY(), torneo: st.torneo || (manual ? "" : "Liga AUF Uruguaya"), ronda: st.fase || "", equipo: e.equipo, rival: lado === "L" ? nomV : nomL,
+        condicion: lado === "L" ? "local" : "visitante", resultado: st.goles_local === "" ? "" : lado === "L" ? gL + "-" + gV : gV + "-" + gL, formacion: e.forma || "",
+        titulares: e.tit.filter((x) => x.nombre || x.num).map((x) => (x.num ? x.num + " " : "") + x.nombre).join("; "), suplentes: e.sup.filter((x) => x.nombre || x.num).map((x) => (x.num ? x.num + " " : "") + x.nombre).join("; "),
+        cambios: T.filter((q) => /cambio/i.test(q[4])).map((q) => q[3].replace(/'?$/, "'") + " entra " + quien(e, q[5]) + " por " + quien(e, q[2])).join("; "),
+        tarjetas: T.filter((q) => !/cambio/i.test(q[4])).map((q) => q[3].replace(/'?$/, "'") + " " + q[4].toLowerCase() + " " + quien(e, q[2])).join("; "),
+        goles: golesE.map((x) => x.replace(/^[LV]\s+/, "").replace(/^(\d+(?:\+\d+)?)'?\s*/, "$1' ").replace(/#(\d+)\s*/, "$1 ")).join("; "), dt: e.dt || "", fuente: "Panel (Partido en vivo)" };
+    }).filter(Boolean);
+    if (!envios.length) { if (!solo) aviso("No hay alineaciones de los equipos del partido para guardar", true); return; }
+    b.disabled = true; const t0 = b.textContent; b.textContent = "Guardando…";
+    try { for (const o of envios) await srv("guardarOnceManual", o); ONC = null; aviso((solo ? "Partido terminado: " : "") + "guardado en Onces iniciales (" + envios.map((o) => o.equipo).join(" y ") + ")"); }
+    catch (e) { aviso("Onces iniciales: " + (e.message || String(e)), true); }
+    b.disabled = false; b.textContent = t0;
+  };
+  GA.querySelector("#a-onces").onclick = (ev) => guardarOnces(ev.target, false);
+  window.__guardarOnces = () => guardarOnces(GA.querySelector("#a-onces"), true);   // se llama solo al marcar «Final»
   const eqs = { l: GA.querySelector('.eqa[data-lado="l"]'), v: GA.querySelector('.eqa[data-lado="v"]') };
   const nl = eqs.l.querySelector(".a-nom"), nv = eqs.v.querySelector(".a-nom"), cnt = GA.querySelector("#a-cnt");
   // formación: botón que despliega las más usadas
@@ -2244,7 +2274,7 @@ VISTAS.jugadores = (m) => {
   m.innerHTML = titulo("Jugadores") + `<div class="card form pla" id="jug"><div class="vacio">Cargando jugadores…</div></div>`;
   const F = m.querySelector("#jug");
   (JUG ? Promise.resolve(JUG) : srv("leerJugadores").then((d) => (JUG = d))).then(() => pintar()).catch((e) => (F.innerHTML = `<div class="vacio">No se pudieron leer los jugadores: ${esc(e.message)}</div>`));
-  srv("leerJugadores").then((d) => { const cambio = JSON.stringify(d) !== JSON.stringify(JUG); JUG = d; if (cambio && seccion === "jugadores" && !F.contains(document.activeElement)) pintar(); }).catch(() => {});   // por detrás, al día
+  srv("leerJugadores").then((d) => { const cambio = JSON.stringify(d) !== JSON.stringify(JUG); JUG = d; if (cambio && F.isConnected && !F.contains(document.activeElement)) pintar(); }).catch(() => {});   // por detrás, al día
   const equipos = () => { const L = []; JUG.filas.forEach((f) => { if (f.equipo && !L.some((x) => nEq(x) === nEq(f.equipo))) L.push(f.equipo); }); return L.sort((a, b) => a.localeCompare(b, "es")); };
   const nacs = () => [...new Set(JUG.filas.flatMap((f) => String(f.nacionalidad || "").split("/").map((x) => x.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b, "es"));
   const anio = new Date().getFullYear();
@@ -2307,7 +2337,69 @@ VISTAS.jugadores = (m) => {
       <div class="pla-pie"><button class="btn sec" id="jug-c">Cerrar</button>${puede("planteles") ? `<button class="btn ce chico" id="jug-e">Editar en «Jugadores · edición»</button>` : ""}</div></div>`;
     E.scrollIntoView({ behavior: "smooth", block: "start" });
     E.querySelector("#jug-c").onclick = () => { jugVer = null; E.innerHTML = ""; };
-    const be = E.querySelector("#jug-e"); if (be) be.onclick = () => { plaEq = j.equipo; plaEdit = Object.assign({}, j); PLA = null; jugVer = null; abrir("planteles"); };
+    const be = E.querySelector("#jug-e"); if (be) be.onclick = () => { plaEq = j.equipo; plaEdit = Object.assign({}, j); PLA = null; jugVer = null; subEq = "planteles"; ir("equipos"); };
+  }
+};
+/* ---------- Equipos: Jugadores (todos) · Onces iniciales (todos) · Edición (con permiso) ---------- */
+let subEq = "jugadores";
+const SUB_EQ = [["jugadores", "👥 Jugadores"], ["onces", "📋 Onces iniciales"], ["planteles", "✎ Edición de jugadores"]];
+VISTAS.equipos = (m) => {
+  if (subEq === "planteles" && !PERM("planteles")) subEq = "jugadores";
+  m.innerHTML = `<div class="eq-tabs">${SUB_EQ.filter(([k]) => k !== "planteles" || PERM("planteles")).map(([k, t]) => `<button class="chip${k === subEq ? " on" : ""}" data-sub="${k}">${t}</button>`).join("")}</div><div id="eq-cuerpo"></div>`;
+  m.querySelectorAll("[data-sub]").forEach((b) => (b.onclick = () => { subEq = b.dataset.sub; VISTAS.equipos(m); }));
+  VISTAS[subEq](m.querySelector("#eq-cuerpo"));
+};
+/* Onces iniciales: cada partido con sus titulares, suplentes y cambios (se cargan solos todos los días desde 365Scores, o desde Partido en vivo) */
+let ONC = null, oncF = { eq: "", torneo: "", q: "", vista: "tendencias" };
+VISTAS.onces = (m) => {
+  m.innerHTML = titulo("Onces iniciales") + `<div class="card form pla" id="onc"><div class="vacio">Cargando onces…</div></div>`;
+  const F = m.querySelector("#onc"), ed = puede("planteles");
+  (ONC ? Promise.resolve(ONC) : srv("leerOnces").then((d) => (ONC = d))).then(() => pintar()).catch((e) => (F.innerHTML = `<div class="vacio">No se pudieron leer los onces: ${esc(e.message)}</div>`));
+  const lista = (t) => String(t || "").split(";").map((x) => x.trim()).filter(Boolean);
+  const jug = (x) => { const q = String(x).replace(/\s*·\s*(P|DEF|MED|DEL)$/, "").match(/^(\d{1,2})\s+(.*)$/); return q ? { num: q[1], nombre: q[2].trim() } : { num: "", nombre: String(x).replace(/\s*·.*$/, "").trim() }; };
+  function pintar() {
+    const equipos = [...new Set(ONC.map((f) => f.equipo))].sort((a, b) => a.localeCompare(b, "es")), torneos = [...new Set(ONC.map((f) => f.torneo.replace(/\s*-\s*.*$/, "")))].filter(Boolean).sort();
+    if (!oncF.eq || !equipos.includes(oncF.eq)) oncF.eq = equipos.find((e) => /pe[ñn]arol/i.test(e)) || equipos[0] || "";
+    const L = ONC.filter((f) => f.equipo === oncF.eq && (!oncF.torneo || f.torneo.startsWith(oncF.torneo))).sort((a, b) => b.fecha.localeCompare(a.fecha));
+    F.innerHTML = `<div class="jug-filtros"><label>Equipo<select id="o-eq">${equipos.map((e) => `<option${e === oncF.eq ? " selected" : ""}>${esc(e)}</option>`).join("")}</select></label>
+        <label>Torneo<select id="o-to"><option value="">Todos</option>${torneos.map((t) => `<option${t === oncF.torneo ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+        <label>Buscar jugador<input type="text" id="o-q" placeholder="Nombre o número" value="${esc(oncF.q)}"></label></div>
+      <div class="chips"><button class="chip${oncF.vista === "tendencias" ? " on" : ""}" data-v="tendencias">📊 Tendencias</button><button class="chip${oncF.vista === "partidos" ? " on" : ""}" data-v="partidos">📋 Partido por partido</button>
+        ${ed ? `<button class="btn sec chico" id="o-traer" style="margin-left:auto">⟳ Traer los últimos partidos</button>` : ""}</div>
+      <p class="ayuda pla-ay">${L.length} partido${L.length === 1 ? "" : "s"} registrado${L.length === 1 ? "" : "s"} de ${esc(oncF.eq)}. Se cargan solos todos los días a las 8 con los partidos terminados (365Scores: Liga AUF, Copa AUF y los uruguayos en Libertadores y Sudamericana). También se guardan desde Partido en vivo.</p>
+      <div id="o-cuerpo"></div>`;
+    F.querySelector("#o-eq").onchange = (e) => { oncF.eq = e.target.value; pintar(); };
+    F.querySelector("#o-to").onchange = (e) => { oncF.torneo = e.target.value; pintar(); };
+    const qi = F.querySelector("#o-q"); qi.oninput = () => { oncF.q = qi.value; clearTimeout(pintar.t); pintar.t = setTimeout(() => { cuerpo(L); }, 250); };
+    F.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { oncF.vista = b.dataset.v; pintar(); }));
+    const bt = F.querySelector("#o-traer"); if (bt) bt.onclick = async () => { bt.disabled = true; bt.textContent = "Buscando partidos…"; try { const r = await srv("registrarOncesAhora", 30); ONC = r.filas; aviso(r.nuevas ? `Listo: ${r.nuevas} onces nuevos` : "No había partidos nuevos para registrar"); pintar(); } catch (e) { aviso(e.message || String(e), true); bt.disabled = false; bt.textContent = "⟳ Traer los últimos partidos"; } };
+    cuerpo(L);
+  }
+  function cuerpo(L) {
+    const C = F.querySelector("#o-cuerpo"), q = sinT(oncF.q).trim();
+    if (!L.length) { C.innerHTML = `<div class="vacio">Todavía no hay partidos registrados de ${esc(oncF.eq)}.</div>`; return; }
+    if (oncF.vista === "tendencias") {
+      // por jugador: partidos de titular, entradas desde el banco, veces que lo sacaron, goles y tarjetas
+      const T = {}; const de = (x) => { const j = jug(x), k = j.nombre.toLowerCase(); return (T[k] = T[k] || { num: j.num, nombre: j.nombre, tit: 0, entro: 0, salio: 0, banco: 0, goles: 0, am: 0, ro: 0 }); };
+      L.forEach((p) => {
+        lista(p.titulares).forEach((x) => de(x).tit++);
+        lista(p.suplentes).forEach((x) => de(x).banco++);
+        lista(p.cambios).forEach((c) => { const m = c.match(/entra\s+(.+?)\s+por\s+(.+)$/); if (m) { de(m[1]).entro++; m[2].split(",").forEach((y) => de(y.trim()).salio++); } });
+        lista(p.goles).filter((g) => !/^Penales:/.test(g)).forEach((g) => { const n = g.replace(/^\S+\s+/, "").replace(/\s*\(.*\)$/, ""); if (!/en contra/.test(g)) de(n).goles++; });
+        lista(p.tarjetas).forEach((t) => { const m = t.match(/^\S+\s+(amarilla|roja)\s+(.+)$/); if (m) de(m[2])[m[1] === "roja" ? "ro" : "am"]++; });
+      });
+      const filas = Object.values(T).filter((x) => !q || sinT(x.num + " " + x.nombre).includes(q)).sort((a, b) => b.tit - a.tit || b.entro - a.entro || a.nombre.localeCompare(b.nombre));
+      C.innerHTML = `<div style="overflow-x:auto"><table class="rs-tabla onc-t"><thead><tr><th>#</th><th>Jugador</th><th title="Partidos de titular">Titular</th><th title="Entró desde el banco">Entró</th><th title="Lo sacaron">Salió</th><th title="En el banco sin entrar o entrando">Banco</th><th>Goles</th><th>🟨</th><th>🟥</th><th>% titular</th></tr></thead><tbody>
+        ${filas.map((x) => `<tr><td class="n">${esc(x.num)}</td><td>${esc(x.nombre)}</td><td class="n"><b>${x.tit}</b></td><td class="n">${x.entro}</td><td class="n">${x.salio}</td><td class="n">${x.banco}</td><td class="n">${x.goles || ""}</td><td class="n">${x.am || ""}</td><td class="n">${x.ro || ""}</td><td class="n">${Math.round((100 * x.tit) / L.length)}%</td></tr>`).join("")}</tbody></table></div>
+        <p class="ayuda">Sobre ${L.length} partido${L.length === 1 ? "" : "s"} registrado${L.length === 1 ? "" : "s"}. «Banco» cuenta las veces que estuvo entre los suplentes.</p>`;
+      return;
+    }
+    const P = L.filter((p) => !q || sinT([p.titulares, p.suplentes, p.cambios].join(" ")).includes(q));
+    C.innerHTML = P.map((p) => `<div class="onc-p card"><div class="onc-cab"><b>${esc(p.fecha.split("-").reverse().join("/"))}</b> <span>${esc(p.condicion === "visitante" ? "en cancha de " + p.rival : "vs " + p.rival)}</span> <em>${esc(p.resultado)}</em> <small>${esc(p.torneo)}${p.ronda && !p.torneo.includes(p.ronda) ? " · " + esc(p.ronda) : ""}${p.formacion ? " · " + esc(p.formacion) : ""}</small></div>
+      <div class="onc-cols"><div><h5>Titulares</h5><ol>${lista(p.titulares).map((x) => `<li${q && sinT(x).includes(q) ? ' class="hl"' : ""}>${esc(x)}</li>`).join("")}</ol>${p.dt ? `<div class="onc-dt"><b>DT</b> ${esc(p.dt)}</div>` : ""}</div>
+      <div><h5>Cambios</h5>${lista(p.cambios).length ? `<ul>${lista(p.cambios).map((x) => `<li${q && sinT(x).includes(q) ? ' class="hl"' : ""}>⇄ ${esc(x)}</li>`).join("")}</ul>` : `<div class="ayuda">Sin cambios registrados</div>`}
+        ${lista(p.goles).length ? `<h5>Goles</h5><ul>${lista(p.goles).map((x) => `<li>⚽ ${esc(x)}</li>`).join("")}</ul>` : ""}${lista(p.tarjetas).length ? `<h5>Tarjetas</h5><ul>${lista(p.tarjetas).map((x) => `<li>${/roja/.test(x) ? "🟥" : "🟨"} ${esc(x.replace(/ (amarilla|roja) /, " "))}</li>`).join("")}</ul>` : ""}
+        <h5>Suplentes</h5><div class="onc-sup">${lista(p.suplentes).map((x) => esc(x)).join(" · ") || "—"}</div><small class="ayuda">Fuente: ${esc(p.fuente)} · ${esc(p.cargado)}</small></div></div></div>`).join("") || `<div class="vacio">Ningún partido con ese jugador.</div>`;
   }
 };
 VISTAS.escudos = (m) => {
