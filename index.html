@@ -1662,7 +1662,7 @@ VISTAS.partido = (m) => {
         <div class="botonera"><button class="btn sec chico g-mas" data-l="tit">+ Titular</button><button class="btn sec chico g-mas" data-l="sup">+ Suplente</button></div></div>`);
       const cuenta = () => { const n = e.tit.filter((x) => x.nombre.trim()).length; const el = c.querySelector(".g-cuenta"); el.textContent = n + " titulares"; el.classList.toggle("mal", n !== 11); };
       // cambios cargados en «Tarjetas y cambios» («L 20 70 cambio 8»: sale el 20, entra el 8): en titulares se ve el que ENTRÓ y en suplentes el que SALIÓ
-      const ladoE = (() => { const a = nEq(e.equipo), L = nEq(manual ? st.local : nl.value), V = nEq(manual ? st.visitante : nv.value), m = (x) => x && a && (x === a || x.includes(a) || a.includes(x)); return m(L) ? "L" : m(V) ? "V" : ""; })();
+      const ladoE = (() => { let vL = "", vV = ""; try { vL = manual ? st.local : nl.value; vV = manual ? st.visitante : nv.value; } catch (er) { /* en modo automático los nombres todavía no están: se repinta enseguida */ } const a = nEq(e.equipo), L = nEq(vL), V = nEq(vV), m = (x) => x && a && (x === a || x.includes(a) || a.includes(x)); return m(L) ? "L" : m(V) ? "V" : ""; })();
       const subs = ladoE ? listaT().map((t) => t.match(/^([LV])\s+(\d+)\s+(\S+)\s+cambio\s+(\d+)/i)).filter((q) => q && q[1].toUpperCase() === ladoE).map((q) => ({ sale: q[2], min: q[3].replace(/'$/, ""), entra: q[4] })) : [];
       const porNum = (n) => e.tit.concat(e.sup).find((x) => x.num === n) || (plan || []).find((x) => x.num === n) || { num: n, nombre: "" };
       const ahoraDe = (j) => { if (!j.num) return null; let cur = j, ult = null; const us = []; for (let g = 0; g < 4; g++) { const x = subs.find((y) => y.sale === cur.num && !us.includes(y)); if (!x) break; us.push(x); ult = x; cur = porNum(x.entra); } return ult ? { j: cur, min: ult.min, sale: j } : null; };
@@ -1791,6 +1791,7 @@ VISTAS.partido = (m) => {
   window.__guardarOnces = () => guardarOnces(GA.querySelector("#a-onces"), true);   // se llama solo al marcar «Final»
   const eqs = { l: GA.querySelector('.eqa[data-lado="l"]'), v: GA.querySelector('.eqa[data-lado="v"]') };
   const nl = eqs.l.querySelector(".a-nom"), nv = eqs.v.querySelector(".a-nom"), cnt = GA.querySelector("#a-cnt");
+  setTimeout(() => { try { pintarGrilla(); } catch (er) {} }, 0);   // ya están los nombres: se repinta la grilla con los cambios marcados
   // formación: botón que despliega las más usadas
   Object.entries(eqs).forEach(([k, el]) => {
     const caja = el.querySelector(".formas"), btn = el.querySelector(".a-fbtn");
@@ -1891,7 +1892,7 @@ VISTAS.partido = (m) => {
   let partidoA = null;
   if (!manual) (st.partido_id ? partidosVivo().then((L) => L.filter((p) => p.clave === st.partido_id)).then((L) => L.length ? L : partidosUruguayos(2)) : partidosUruguayos(2)).then((L) => {   // el partido fijado (o el de hoy, o el más cercano) para los nombres y el plantel
     const ahora = Date.now(); partidoA = L.sort((a, b) => (FAV_IDS.some((i) => (b.ids || []).map(String).includes(i)) - FAV_IDS.some((i) => (a.ids || []).map(String).includes(i))) || Math.abs(new Date(a.fecha + "T" + a.hora) - ahora) - Math.abs(new Date(b.fecha + "T" + b.hora) - ahora))[0] || null;
-    if (partidoA) { if (!nl.value) nl.value = partidoA.local; if (!nv.value) nv.value = partidoA.visitante; limpiarViejas(partidoA.local, partidoA.visitante); leerVivoESPN().then(() => { try { pintarVivo(); } catch (e) {} }); traerAlinESPN(partidoA); }
+    if (partidoA) { if (!nl.value) nl.value = partidoA.local; if (!nv.value) nv.value = partidoA.visitante; limpiarViejas(partidoA.local, partidoA.visitante); try { pintarGrilla(); } catch (e) {} leerVivoESPN().then(() => { try { pintarVivo(); } catch (e) {} }); traerAlinESPN(partidoA); }
     nl.placeholder = "Nombre del local";
   }).catch(() => {});
   const achicar = (f) => new Promise((ok, mal) => { const im = new Image(), u = URL.createObjectURL(f);
