@@ -312,6 +312,8 @@
   .g-ayc { font-size:12px; color:var(--gris); text-align:center; }
   .g-j.arrastrando { opacity:.4; } .g-j.sobre-a { box-shadow:0 -3px 0 var(--celeste); } .g-j.sobre-b { box-shadow:0 3px 0 var(--celeste); } .g-tit.vacia, .g-sup.vacia { outline:2px dashed var(--celeste); min-height:30px; }
   .g-tit, .g-sup { display:flex; flex-direction:column; gap:4px; min-height:8px; }
+  .g-pos { flex:none; min-width:34px; text-align:center; font:800 10px var(--f); padding:4px 3px; border-radius:3px; color:#fff; letter-spacing:.03em; } .g-pos:empty { visibility:hidden; }
+  .g-pos.p-p { background:#E0A100; } .g-pos.p-def { background:#2F6FD6; } .g-pos.p-med { background:#1E9E5A; } .g-pos.p-del { background:#D0342C; }
   .g-ok { flex:none; min-width:30px; text-align:center; font:800 11px var(--f); padding:4px 3px; border-radius:3px; }
   .g-ok.si { color:var(--verde); font-size:15px; } .g-ok.no { color:var(--gris); background:var(--fondo); } .g-ok.dif { background:#FFF6CC; color:#8a6500; cursor:pointer; }
   .g-b { flex:none; width:28px; height:30px; border:0; background:var(--fondo); color:var(--azul); font:800 13px var(--f); } .g-b.x { color:var(--rojo); }
@@ -1537,6 +1539,43 @@ VISTAS.partido = (m) => {
   }));
   pintarT();
   F.appendChild(GT);
+  // goles que vienen solos (ESPN): se pueden corregir el nombre y el minuto. Se guarda en partido_vivo → goles_editados
+  // una línea por gol corregido: «minuto original|nombre original => minuto nuevo|nombre nuevo»
+  const GG = h(`<div class="grupo"><b>Goles (vienen solos)</b><div id="gg-lista" class="t-lista"><div class="vacio" style="padding:6px 0">Todavía no hay goles del partido automático.</div></div>
+    <span class="ayuda">Si el nombre o el minuto de un gol vienen mal, corregilos acá y tocá «Guardar». La pantalla muestra lo corregido.</span></div>`);
+  const kGol = (min, nom) => sinT(String(min || "").replace(/['\s]/g, "")) + "|" + sinT(nom || "");
+  const golesEd = () => { const o = {}; (st.goles_editados || "").split("\n").forEach((l) => { const q = l.split("=>"); if (q.length === 2) { const [m0, n0] = q[0].split("|"), [m1, n1] = q[1].split("|"); o[kGol(m0, n0)] = { l: l, min: (m1 || "").trim(), nombre: (n1 || "").trim() }; } }); return o; };
+  const cargarGolesA = async () => {
+    if (manual || !partidoA || !partidoA.espn || !/^\d+$/.test(String(partidoA.espn))) return;
+    let j; try { j = await (await fetch("https://site.api.espn.com/apis/site/v2/sports/soccer/" + partidoA.liga + "/summary?event=" + partidoA.espn)).json(); } catch (e) { return; }
+    const c = (((j.header || {}).competitions || [])[0]) || {}, eqs = (c.competitors || []);
+    const nomEq = (id) => { const t = eqs.find((x) => String((x.team || {}).id) === String(id)); return t ? (t.team.shortDisplayName || t.team.displayName || "") : ""; };
+    const G = (c.details || []).filter((d) => d.scoringPlay && !d.shootout).map((d) => ({ min: String((d.clock && d.clock.displayValue) || "").replace(/'\s*\+\s*(\d+)'?/, "+$1'"), nombre: ((d.athletesInvolved || [])[0] || {}).displayName || "", eq: nomEq(d.team && d.team.id), ec: !!d.ownGoal, pen: !!d.penaltyKick }));
+    const L = GG.querySelector("#gg-lista"); if (!L) return;
+    if (!G.length) { L.innerHTML = `<div class="vacio" style="padding:6px 0">Todavía no hay goles en el partido automático.</div>`; return; }
+    const ED = golesEd(); L.innerHTML = "";
+    G.forEach((g) => {
+      const k = kGol(g.min, g.nombre), ed = ED[k];
+      const it = h(`<div class="t-it gg-it" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">⚽ <small>${esc(g.eq)}${g.pen ? " (p)" : g.ec ? " (e/c)" : ""}</small>
+        <input type="text" class="gg-min" style="width:70px" value="${esc(ed ? ed.min : g.min.replace(/'$/, ""))}" title="Minuto">
+        <input type="text" class="gg-nom" style="flex:1;min-width:140px" value="${esc(ed ? ed.nombre : g.nombre)}" title="Nombre">
+        <button class="btn ok chico">Guardar</button>${ed ? `<button class="btn sec chico" title="Volver a lo que viene solo">↺</button>` : ""}</div>`);
+      if (ed) it.insertAdjacentHTML("beforeend", `<small style="width:100%;opacity:.7">Corregido · venía: ${esc(g.min)} ${esc(g.nombre)}</small>`);
+      const [bOk, bV] = it.querySelectorAll("button");
+      const poner = async (nuevo) => {
+        const lineas = (st.goles_editados || "").split("\n").filter((l) => l.trim() && !(ED[k] && l === ED[k].l));
+        if (nuevo) lineas.push(g.min.replace(/'$/, "") + "|" + g.nombre + " => " + nuevo.min + "|" + nuevo.nombre);
+        const cc = { goles_editados: lineas.join("\n") }; st.goles_editados = cc.goles_editados; D.partido = conClaves(D.partido, cc);
+        try { await guardar("guardarClaves", "partido_vivo", cc); aviso("Gol corregido ✓"); } catch (e) {} cargarGolesA();
+      };
+      bOk.onclick = () => { const mi = it.querySelector(".gg-min").value.trim().replace(/'/g, ""), no = it.querySelector(".gg-nom").value.trim().replace(/[|=>\n]/g, " ");
+        if (mi && !/^\d{1,3}(\+\d{1,2})?$/.test(mi)) { aviso("Minuto: ej. 34 o 45+2", true); return; }
+        if (mi === g.min.replace(/'$/, "") && no === g.nombre) { poner(null); return; } poner({ min: mi, nombre: no }); };
+      if (bV) bV.onclick = () => poner(null);
+      L.appendChild(it);
+    });
+  };
+  if (!manual) F.appendChild(GG);
   // sustituciones: «18 x 19» = entra el 18 por el 19. Se guardan junto con las tarjetas ("L 19 60 cambio 18") y en la cancha el que entra ocupa el lugar del que sale
   const GS = h(`<div class="grupo"><b>Sustituciones</b>
     <div class="chips" id="s-lado"><button class="chip on" data-l="L">${esc(nomL)}</button><button class="chip" data-l="V">${esc(nomV)}</button></div>
@@ -1639,6 +1678,8 @@ VISTAS.partido = (m) => {
     if (!L.length) { const t = await plantelDe(nombre, sinT(nombre) === sinT(nl.value) ? "l" : "v"); L = t.split(";").map((x) => x.trim().match(/^(\d+)\s+(.+?)(?:\s+\(.*\))?$/)).filter(Boolean).map((m) => ({ num: m[1], nombre: m[2], de: "ESPN" })); }
     return (planGr[k] = L);
   }
+  const posCorta = (t) => { t = sinT(t); return !t ? "" : /porter|arquer|goalkeeper|^g$/.test(t) ? "P" : /defens|lateral|zaguer|back|^d$/.test(t) ? "DEF" :
+    /medio|pivote|volante|interior|mediapunta|midfield|^m$/.test(t) ? "MED" : /delanter|extremo|punta|forward|striker|wing|^f$/.test(t) ? "DEL" : ""; };
   const toks = (n) => sinT(n).replace(/[øØ]/g, "o").split(/[\s.\-]+/).filter((w) => w.length >= 3 && !/^(del|los|las)$/.test(w));
   const buscarJ = (nombre, L) => {   // el jugador del plantel que corresponde a un nombre escrito
     const w = toks(nombre); if (!w.length) return null; let mejor = null, pts = 0;
@@ -1669,11 +1710,19 @@ VISTAS.partido = (m) => {
       const salioDe = (j) => { const x = j.num && subs.find((y) => y.entra === j.num); return x ? { j: porNum(x.sale), min: x.min, entra: j } : null; };
       const filas = (k) => { const box = c.querySelector(k === "tit" ? ".g-tit" : ".g-sup"); box.innerHTML = "";
         e[k].forEach((j, i) => {
-          const f = h(`<div class="g-j" data-k="${k}" data-i="${i}"><span class="g-agarre" title="Arrastrar para mover">⠿</span><input class="g-n" type="text" inputmode="numeric" maxlength="2" value="${esc(j.num)}" placeholder="N.º"><input class="g-nom" type="text" value="${esc(j.nombre)}" placeholder="Nombre" list="dl-${lid}"><span class="g-ok"></span>
+          const f = h(`<div class="g-j" data-k="${k}" data-i="${i}"><span class="g-agarre" title="Arrastrar para mover">⠿</span><input class="g-n" type="text" inputmode="numeric" maxlength="2" value="${esc(j.num)}" placeholder="N.º"><input class="g-nom" type="text" value="${esc(j.nombre)}" placeholder="Nombre" list="dl-${lid}"><span class="g-ok"></span><span class="g-pos"></span>
             <button class="g-b" title="Subir">↑</button><button class="g-b" title="Bajar">↓</button><button class="g-b" title="${k === "tit" ? "Pasar a suplentes" : "Pasar a titulares"}">${k === "tit" ? "⇣" : "⇡"}</button><button class="g-b x" title="Sacar">✕</button></div>`);
           const [n, nom] = f.querySelectorAll("input"), [up, dn, pasa, x] = f.querySelectorAll("button"), ok = f.querySelector(".g-ok");
           // número ↔ jugador contra el plantel: ✓ coincide · «TM 8» distinto (tocá para usarlo) · ? no está
-          const verificar = () => { const L = plan || []; if (!L.length) { ok.className = "g-ok"; ok.textContent = ""; return; }
+          // posición (P, DEF, MED, DEL): la del plantel (Jugadores); si no está, para titulares, la de su línea en la formación
+          const posEl = f.querySelector(".g-pos");
+          const ponerPos = () => { const L = plan || [], p = j.nombre.trim() ? buscarJ(j.nombre, L) : j.num ? L.find((y) => String(y.num) === String(j.num)) : null;
+            let ps = p ? posCorta(p.pos) : "";
+            if (!ps && k === "tit" && (j.nombre.trim() || j.num)) { const T = e.tit.filter((x) => x.nombre.trim() || x.num.trim()), ix = T.indexOf(j);
+              let r = String(e.forma || "").split(/[-–]/).map(Number).filter((x) => x > 0); if (r.reduce((a2, b2) => a2 + b2, 0) !== T.length - 1) r = [];
+              if (ix === 0) ps = "P"; else if (r.length && ix > 0) { let acc = 0, fi = 0; for (; fi < r.length; fi++) { acc += r[fi]; if (ix <= acc) break; } ps = fi === 0 ? "DEF" : fi === r.length - 1 ? "DEL" : "MED"; } }
+            posEl.textContent = ps; posEl.className = "g-pos" + (ps ? " p-" + ps.toLowerCase() : ""); posEl.title = ps ? (p && p.pos ? p.pos + " (Jugadores)" : "Según la formación") : ""; };
+          const verificar = () => { ponerPos(); const L = plan || []; if (!L.length) { ok.className = "g-ok"; ok.textContent = ""; return; }
             const p = buscarJ(j.nombre, L);
             if (!j.nombre.trim()) { ok.className = "g-ok"; ok.textContent = ""; }
             else if (!p) { ok.className = "g-ok no"; ok.textContent = "?"; ok.title = "No está en el plantel (" + (L[0] || {}).de + ")"; ok.onclick = null; }
@@ -1769,14 +1818,21 @@ VISTAS.partido = (m) => {
     const eqsL = aTxt.value.split("\n").map((l) => l.trim()).filter((l) => l && esLinea(l)).map(leerLinea).filter(Boolean);
     const nomL = (manual ? st.local : nl.value) || "", nomV = (manual ? st.visitante : nv.value) || "";
     const ladoDe = (eq) => { const a = nEq(eq), m = (x) => x && a && (nEq(x) === a || nEq(x).includes(a) || a.includes(nEq(x))); return m(nomL) ? "L" : m(nomV) ? "V" : ""; };
-    const quien = (e, num) => { const j = e.tit.concat(e.sup).find((x) => x.num === num); return num + (j && j.nombre ? " " + j.nombre : ""); };
+    // el plantel (Jugadores) completa nombres de números que no están en la línea
+    const planE = {}; for (const e of eqsL) { try { planE[e.equipo] = await plantelGrilla(e.equipo); } catch (x) { planE[e.equipo] = []; } }
+    const quien = (e, num) => { const j = e.tit.concat(e.sup).find((x) => x.num === num && x.nombre) || (planE[e.equipo] || []).find((x) => String(x.num) === String(num)); return num + (j && j.nombre ? " " + j.nombre : ""); };
     const envios = eqsL.map((e) => {
       const lado = ladoDe(e.equipo); if (!lado) return null;
-      const T = listaT().map((t) => t.match(/^([LV])\s+(\d+)\s+(\S+)\s+(amarilla|roja|cambio)\s*(\d+)?/i)).filter((q) => q && q[1].toUpperCase() === lado);
+      const T0 = listaT().map((t) => t.match(/^([LV])\s+(\d+)\s+(\S+)\s+(amarilla|roja|cambio)\s*(\d+)?/i)).filter((q) => q && q[1].toUpperCase() === lado);
+      // sin «Suplentes:» en la línea: se guardan al menos los que entraron (con su nombre del plantel)
+      let supL = e.sup.filter((x) => x.nombre || x.num).map((x) => (x.num ? x.num + " " : "") + (x.nombre || (quien(e, x.num).replace(/^\d+\s*/, ""))));
+      if (!supL.length) { const ent = T0.filter((q) => /cambio/i.test(q[4]) && q[5]).map((q) => q[5]), titN = e.tit.map((x) => x.num).filter(Boolean);
+        supL = ent.filter((n, i) => ent.indexOf(n) === i && titN.indexOf(n) < 0).map((n) => quien(e, n)); }
+      const T = T0;
       const gL = +(st.goles_local || 0), gV = +(st.goles_visitante || 0), golesE = (st.incidencias || "").split(/[;\n]/).map((x) => x.trim()).filter((x) => new RegExp("^" + lado + "\\s").test(x) && !/\broja\b/i.test(x));
       return { partido_id: st.partido_id ? "panel:" + st.partido_id + ":" + hoyUY() : "", fecha: hoyUY(), torneo: st.torneo || (manual ? "" : "Liga AUF Uruguaya"), ronda: st.fase || "", equipo: e.equipo, rival: lado === "L" ? nomV : nomL,
         condicion: lado === "L" ? "local" : "visitante", resultado: st.goles_local === "" ? "" : lado === "L" ? gL + "-" + gV : gV + "-" + gL, formacion: e.forma || "",
-        titulares: e.tit.filter((x) => x.nombre || x.num).map((x) => (x.num ? x.num + " " : "") + x.nombre).join("; "), suplentes: e.sup.filter((x) => x.nombre || x.num).map((x) => (x.num ? x.num + " " : "") + x.nombre).join("; "),
+        titulares: e.tit.filter((x) => x.nombre || x.num).map((x) => (x.num ? x.num + " " : "") + x.nombre).join("; "), suplentes: supL.join("; "),
         cambios: T.filter((q) => /cambio/i.test(q[4])).map((q) => q[3].replace(/'?$/, "'") + " entra " + quien(e, q[5]) + " por " + quien(e, q[2])).join("; "),
         tarjetas: T.filter((q) => !/cambio/i.test(q[4])).map((q) => q[3].replace(/'?$/, "'") + " " + q[4].toLowerCase() + " " + quien(e, q[2])).join("; "),
         goles: golesE.map((x) => x.replace(/^[LV]\s+/, "").replace(/^(\d+(?:\+\d+)?)'?\s*/, "$1' ").replace(/#(\d+)\s*/, "$1 ")).join("; "), dt: e.dt || "", fuente: "Panel (Partido en vivo)" };
@@ -1892,7 +1948,7 @@ VISTAS.partido = (m) => {
   let partidoA = null;
   if (!manual) (st.partido_id ? partidosVivo().then((L) => L.filter((p) => p.clave === st.partido_id)).then((L) => L.length ? L : partidosUruguayos(2)) : partidosUruguayos(2)).then((L) => {   // el partido fijado (o el de hoy, o el más cercano) para los nombres y el plantel
     const ahora = Date.now(); partidoA = L.sort((a, b) => (FAV_IDS.some((i) => (b.ids || []).map(String).includes(i)) - FAV_IDS.some((i) => (a.ids || []).map(String).includes(i))) || Math.abs(new Date(a.fecha + "T" + a.hora) - ahora) - Math.abs(new Date(b.fecha + "T" + b.hora) - ahora))[0] || null;
-    if (partidoA) { if (!nl.value) nl.value = partidoA.local; if (!nv.value) nv.value = partidoA.visitante; limpiarViejas(partidoA.local, partidoA.visitante); try { pintarGrilla(); } catch (e) {} leerVivoESPN().then(() => { try { pintarVivo(); } catch (e) {} }); traerAlinESPN(partidoA); }
+    if (partidoA) { if (!nl.value) nl.value = partidoA.local; if (!nv.value) nv.value = partidoA.visitante; limpiarViejas(partidoA.local, partidoA.visitante); try { pintarGrilla(); } catch (e) {} leerVivoESPN().then(() => { try { pintarVivo(); } catch (e) {} }); traerAlinESPN(partidoA); try { cargarGolesA(); } catch (e) {} }
     nl.placeholder = "Nombre del local";
   }).catch(() => {});
   const achicar = (f) => new Promise((ok, mal) => { const im = new Image(), u = URL.createObjectURL(f);
@@ -2002,7 +2058,7 @@ VISTAS.partido = (m) => {
     V2.querySelectorAll("[data-est]").forEach((b) => (b.onclick = () => { const o = F.querySelector(`[data-e="${b.dataset.est}"]`); if (o) o.click(); }));
     V2.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { const o = F.querySelector(`.reloj-aj [data-aj="${b.dataset.r}"]`); if (o) o.click(); }));
   };
-  pintarVivo(); clearInterval(window.__vivoT); window.__vivoT = setInterval(async () => { await leerVivoESPN(); if (subPartido === "vivo" && !accVivo.tipo && document.body.contains(GV) && document.activeElement.tagName !== "INPUT") pintarVivo(); }, 20000);
+  pintarVivo(); clearInterval(window.__vivoT); window.__vivoT = setInterval(async () => { await leerVivoESPN(); if (subPartido === "vivo" && !accVivo.tipo && document.body.contains(GV) && document.activeElement.tagName !== "INPUT") pintarVivo(); if (document.body.contains(GG) && !GG.contains(document.activeElement)) cargarGolesA(); }, 20000);
   F.insertBefore(GV, F.querySelector(".grupo"));
   // la pestaña en secciones: En vivo · Partido · Tarjetas y cambios · Alineaciones · Pantalla
   const SECC = [["vivo", "🔴 En vivo"], ["partido", "⚽ Partido"], ["sucesos", "🟨 Tarjetas y cambios"], ["alin", "👥 Alineaciones"], ["pantalla", "🖥 Pantalla"]];
